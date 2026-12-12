@@ -90,6 +90,8 @@
 - `gist` (alias `snippet`): Bitbucket Snippets in your default workspace (`--workspace` to change); messages keep gh's "gist" wording; `rename` deletes and re-adds in one request (no rename API); private by default, as gh's secret gists
 - `ssh-key`/`gpg-key`: under `/users/{uuid}`; SSH keys are authentication-only (no `--type signing`); LAST USED column added
 - `org` (alias `workspace`): `list` only, default workspace marked
+- `search code`: Bitbucket code search (`POST /workspaces/{ws}/codesearch`, cursor paging); `--language`, `--extension`, `--filename`, `-R`; no `--size`/`--owner`/`--match`/`--web`
+- `search repos`/`search prs`: BBQL name/title and description match; PRs across a workspace only by author (default `@me`) or every PR with `-R`; `search commits` (no API) and `search issues` (removed) explain instead
 - Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page

@@ -37,6 +37,7 @@ ADDITIONAL COMMANDS
   config:        Manage configuration for bb
   gpg-key:       Manage GPG keys
   org:           Manage workspaces
+  search:        Search for repositories, pull requests, and code
   ssh-key:       Manage SSH keys
   status:        Print information about relevant pull requests across repositories
 

@@ -8,6 +8,7 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 - Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines; secrets, variables and caches
 - Snippets (as `bb gist`): list, view, create, edit, rename, delete, clone
 - Account: SSH and GPG keys, workspaces
+- Search: code, repositories and pull requests
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
 - See [what's planned](docs/design.md#scope)
@@ -182,6 +183,18 @@ bb gist clone kypj
 ```
 
 - `bb snippet` is an alias of `bb gist`; snippets are given by ID, `WORKSPACE/ID` or URL
+
+### Search
+
+```sh
+bb search code "NewClient"                         # default workspace, default branches
+bb search code retry -R example/app --language go
+bb search repos api --visibility private
+bb search prs "flaky test"                         # your PRs across the workspace
+bb search prs timeout -R example/app --state open  # every PR in one repo
+```
+
+- Code search is lexical (words, not regex); repos and PRs match name/title and description
 
 ### Keys and workspaces
 

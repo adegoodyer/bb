@@ -38,6 +38,7 @@ $ bb api user
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
 * [bb run](bb_run.md)	 - View details about pipeline runs
+* [bb search](bb_search.md)	 - Search for repositories, pull requests, and code
 * [bb secret](bb_secret.md)	 - Manage Bitbucket Pipelines secrets
 * [bb ssh-key](bb_ssh-key.md)	 - Manage SSH keys
 * [bb status](bb_status.md)	 - Print information about relevant pull requests across repositories

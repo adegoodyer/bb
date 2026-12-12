@@ -327,18 +327,40 @@ func (c *Client) EffectiveDefaultReviewers(ctx context.Context, workspace, slug 
 
 // UserPullRequests lists a user's open pull requests across a workspace.
 func (c *Client) UserPullRequests(ctx context.Context, workspace, userUUID string, limit int) ([]PullRequest, error) {
+	prs, _, err := c.SearchUserPullRequests(ctx, workspace, userUUID, "", limit, true)
+	return prs, err
+}
+
+// SearchUserPullRequests lists a user's pull requests across a workspace matching the
+// BBQL query, with the server's total. openOnly adds state=OPEN.
+func (c *Client) SearchUserPullRequests(ctx context.Context, workspace, userUUID, query string, limit int, openOnly bool) ([]PullRequest, int, error) {
+	q := url.Values{"pagelen": {"50"}, "sort": {"-updated_on"}}
+	if openOnly {
+		q.Set("state", "OPEN")
+	}
+	if query != "" {
+		q.Set("q", query)
+	}
+	next := fmt.Sprintf("workspaces/%s/pullrequests/%s?%s", url.PathEscape(workspace), url.PathEscape(userUUID), q.Encode())
 	var out []PullRequest
-	path := fmt.Sprintf("workspaces/%s/pullrequests/%s?state=OPEN&pagelen=50", url.PathEscape(workspace), url.PathEscape(userUUID))
-	err := c.Paginate(ctx, path, func(values json.RawMessage) (bool, error) {
-		var page []PullRequest
-		if err := json.Unmarshal(values, &page); err != nil {
-			return false, err
+	total := -1
+	for next != "" && len(out) < limit {
+		var page struct {
+			Values []PullRequest `json:"values"`
+			Size   int           `json:"size"`
+			Next   string        `json:"next"`
 		}
-		out = append(out, page...)
-		return len(out) < limit, nil
-	})
+		if err := c.REST(ctx, http.MethodGet, next, nil, &page); err != nil {
+			return nil, 0, err
+		}
+		if total < 0 {
+			total = page.Size
+		}
+		out = append(out, page.Values...)
+		next = page.Next
+	}
 	if len(out) > limit {
 		out = out[:limit]
 	}
-	return out, err
+	return out, max(total, 0), nil
 }
