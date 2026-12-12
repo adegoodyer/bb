@@ -232,3 +232,16 @@ func TestViewMissingScopeError(t *testing.T) {
 		})
 	}
 }
+
+// Bitbucket's 401 when the email isn't the token owner's gets a clear fix.
+func TestViewEmailNotMatchingToken(t *testing.T) {
+	e := setup(t)
+	e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets"), httpmock.StatusStringResponse(401,
+		`{"type":"error","error":{"message":"API token must be used with an atlassian registered email"}}`))
+	err := cmdtest.Run(root.NewCmdRoot(e.Factory), "repo view acme/widgets")
+	want := "the email doesn't match the Atlassian account that created the API token\n" +
+		"use that account's email: set BB_EMAIL, or run bb auth login"
+	if err == nil || err.Error() != want {
+		t.Errorf("err:\n%v\nwant:\n%s", err, want)
+	}
+}

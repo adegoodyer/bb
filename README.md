@@ -92,7 +92,7 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 | `write:snippet:bitbucket`     | `gist create/edit/rename`                                        |
 | `delete:snippet:bitbucket`    | `gist delete`                                                    |
 | `read:ssh-key:bitbucket`      | `ssh-key list`                                                   |
-| `write:ssh-key:bitbucket`     | `ssh-key add`                                                    |
+| `write:ssh-key:bitbucket`     | `ssh-key add`, `repo deploy-key add` (with `admin:repository`)   |
 | `delete:ssh-key:bitbucket`    | `ssh-key delete`                                                 |
 | `read:gpg-key:bitbucket`      | `gpg-key list`                                                   |
 | `write:gpg-key:bitbucket`     | `gpg-key add`                                                    |

@@ -112,3 +112,36 @@ func TestStatusMasksLongTokenToFixedWidth(t *testing.T) {
 		t.Errorf("stdout:\n%s", got)
 	}
 }
+
+func TestStatusEnvTokenFailures(t *testing.T) {
+	for _, tt := range []struct {
+		name, status, body, detail string
+	}{
+		{"missing scope", "403",
+			`{"type":"error","error":{"message":"Your credentials lack one or more required privilege scopes.","detail":{"required":["read:user:bitbucket"],"granted":["read:ssh-key:bitbucket"]}}}`,
+			"  - Failed to check the token: your API token is missing the read:user:bitbucket scope\n" +
+				"create a token with it at https://id.atlassian.com/manage-profile/security/api-tokens, then run: bb auth login\n"},
+		{"email not matching", "401",
+			`{"type":"error","error":{"message":"API token must be used with an atlassian registered email"}}`,
+			"  - Failed to check the token: the email doesn't match the Atlassian account that created the API token\n" +
+				"use that account's email: set BB_EMAIL, or run bb auth login\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e := cmdtest.New(t)
+			t.Setenv("BB_TOKEN", "ATATT3xFfGF0secret")
+			t.Setenv("BB_EMAIL", "mona@example.com")
+			code := 403
+			if tt.status == "401" {
+				code = 401
+			}
+			e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StatusStringResponse(code, tt.body))
+			if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status"); err != cmdutil.ErrSilent {
+				t.Errorf("err = %v", err)
+			}
+			want := "bitbucket.org\n  X Failed to log in to bitbucket.org using token (BB_TOKEN)\n" + tt.detail
+			if got := e.Stdout.String(); got != want {
+				t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
+			}
+		})
+	}
+}

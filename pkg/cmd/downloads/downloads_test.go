@@ -369,3 +369,14 @@ func TestDelete(t *testing.T) {
 		}
 	})
 }
+
+// Bitbucket answers 402 when the workspace's plan doesn't include a feature.
+func TestPlanRestriction(t *testing.T) {
+	e := setup(t)
+	e.HTTP.Register(httpmock.REST("GET", listPath), httpmock.StatusStringResponse(402, ""))
+	err := run(e, "list")
+	want := "HTTP 402: this isn't available on the workspace's Bitbucket plan (https://api.bitbucket.org/2.0/repositories/acme/widgets/downloads?pagelen=100)"
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v\nwant %s", err, want)
+	}
+}

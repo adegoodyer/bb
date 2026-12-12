@@ -159,8 +159,17 @@ func (e *HTTPError) Error() string {
 		}
 		return fmt.Sprintf("your API token is missing the %s %s\ncreate a token with %s at %s, then run: bb auth login", scopes, noun, pronoun, tokenURL)
 	}
+	if e.StatusCode == http.StatusUnauthorized && strings.Contains(e.Message, "registered email") {
+		return "the email doesn't match the Atlassian account that created the API token\n" +
+			"use that account's email: set BB_EMAIL, or run bb auth login"
+	}
 	msg := e.Message
-	if msg == "" {
+	switch {
+	case msg != "":
+	case e.StatusCode == http.StatusPaymentRequired:
+		// Bitbucket's answer, with no message, when the plan lacks a feature.
+		msg = "this isn't available on the workspace's Bitbucket plan"
+	default:
 		msg = http.StatusText(e.StatusCode)
 	}
 	s := fmt.Sprintf("HTTP %d: %s (%s)", e.StatusCode, msg, e.RequestURL)

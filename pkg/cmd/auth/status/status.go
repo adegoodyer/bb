@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/adegoodyer/bb/internal/bitbucket"
@@ -73,9 +74,13 @@ func statusRun(ctx context.Context, opts *Options) error {
 
 	fmt.Fprintln(out, cs.Bold(config.Host))
 	if apiErr != nil {
-		fmt.Fprintf(out, "  %s Failed to log in to %s account %s (%s)\n", cs.FailureIcon(), config.Host, cs.Bold(account), creds.Source)
+		if account != "" {
+			fmt.Fprintf(out, "  %s Failed to log in to %s account %s (%s)\n", cs.FailureIcon(), config.Host, cs.Bold(account), creds.Source)
+		} else {
+			fmt.Fprintf(out, "  %s Failed to log in to %s using token (%s)\n", cs.FailureIcon(), config.Host, creds.Source)
+		}
 		var httpErr *bitbucket.HTTPError
-		if errors.As(apiErr, &httpErr) && httpErr.StatusCode == http.StatusUnauthorized {
+		if errors.As(apiErr, &httpErr) && httpErr.StatusCode == http.StatusUnauthorized && !strings.Contains(httpErr.Message, "registered email") {
 			fmt.Fprintf(out, "  - The token in %s is invalid.\n", creds.Source)
 		} else {
 			fmt.Fprintf(out, "  - Failed to check the token: %s\n", apiErr)

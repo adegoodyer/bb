@@ -83,7 +83,7 @@
 - `repo delete`: type the repo name to confirm; `--yes` when piped
 - `repo edit`: description, website, visibility, default branch, fork policy, language, project
 - `repo rename`: Bitbucket derives the new slug from the name; bb reports the returned slug, updates the matching remote (keeping HTTPS/SSH) unless `-R` was given, and warns that other clones and links may need updating
-- `repo deploy-key`: always read-only in Bitbucket, so `--allow-write` errors; TYPE is always `read-only`; listing needs `admin:repository`; project-level deploy keys not supported
+- `repo deploy-key`: always read-only in Bitbucket, so `--allow-write` errors; TYPE is always `read-only`; listing needs `admin:repository`; adding also needs `write:ssh-key` (confirmed from Bitbucket's 403, not in its published spec); project-level deploy keys not supported
 - `pr checkout --worktree`: not added - gh has no such flag; use `git worktree add` then `bb pr checkout`
 - `run` (alias `pipeline`): runs identified by build number (tries `/pipelines/<n>`, falls back to searching recent runs), URL or uuid; PIPELINE/TRIGGER columns replace gh's WORKFLOW/EVENT; no TITLE (no commit message in the API)
 - `run rerun` starts a new run with the original target; `--failed`, `run delete` and `run download` aren't possible with the API

@@ -7,7 +7,7 @@ Manage deploy keys in a repository
 Manage a repository's deploy keys: read-only SSH keys for automation.
 
 Managing deploy keys, including listing them, requires the
-admin:repository:bitbucket scope.
+admin:repository:bitbucket scope; adding one also needs write:ssh-key:bitbucket.
 
 
 ### Options
