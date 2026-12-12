@@ -19,6 +19,7 @@ USAGE
 
 CORE COMMANDS
   auth:          Authenticate bb with Bitbucket
+  repo:          Manage repositories
 
 ADDITIONAL COMMANDS
   api:           Make an authenticated Bitbucket API request
@@ -55,6 +56,7 @@ USAGE
 AVAILABLE COMMANDS
   login:         Log in to Bitbucket
   logout:        Log out of Bitbucket
+  setup-git:     Setup git with bb
   status:        Display active account and authentication state
   token:         Print the authentication token bb uses
 

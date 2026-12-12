@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/adegoodyer/bb/pkg/iostreams"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -51,6 +52,9 @@ func helpFunc(ios *iostreams.IOStreams) func(*cobra.Command, []string) {
 		}
 		if flags := flagUsages(cmd.InheritedFlags()); flags != "" {
 			sections = append(sections, helpSection{"INHERITED FLAGS", dedent(flags)})
+		}
+		if fields := cmd.Annotations[cmdutil.JSONFieldsAnnotation]; fields != "" {
+			sections = append(sections, helpSection{"JSON FIELDS", cmdutil.WrapFieldList(strings.Split(fields, ","), 78)})
 		}
 		if cmd.Example != "" {
 			sections = append(sections, helpSection{"EXAMPLES", strings.TrimRight(cmd.Example, "\n")})

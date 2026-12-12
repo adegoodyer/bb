@@ -36,6 +36,7 @@
 
 - `bb auth login`: email + Atlassian API token (prompted, or `--email` + `--with-token` on stdin); access tokens only via `BB_TOKEN`
 - Basic auth with `email:token`; `BB_TOKEN` alone is sent as a Bearer token (repo, project or workspace access token)
+- `bb auth setup-git` + hidden `bb auth git-credential`: git credential helper for HTTPS (username `x-bitbucket-api-token-auth`, or `x-token-auth` for access tokens) - built in step 4
 - OAuth browser flow: later (needs an embedded OAuth consumer and a localhost callback; Bitbucket has no device flow)
 - Token stored in the OS keyring (`zalando/go-keyring`); if unavailable, plain text in `hosts.yml` (0600) with a warning
 - `login` fetches your workspaces: one -> saved as `default_workspace`; several -> prompts you to pick

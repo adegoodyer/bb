@@ -10,6 +10,7 @@ import (
 
 	"github.com/adegoodyer/bb/internal/bitbucket"
 	"github.com/adegoodyer/bb/internal/config"
+	"github.com/adegoodyer/bb/internal/git"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/adegoodyer/bb/pkg/httpmock"
 	"github.com/adegoodyer/bb/pkg/iostreams"
@@ -26,15 +27,27 @@ type Env struct {
 	HTTP      *httpmock.Registry
 	Keyring   *config.MemoryKeyring
 	Prompter  *prompter.PrompterMock
+	Browser   *BrowserStub
 	ConfigDir string
+	// SelfPath stands in for the running bb binary's path.
+	SelfPath string
+}
+
+// BrowserStub records the URLs a command opens.
+type BrowserStub struct{ URLs []string }
+
+func (b *BrowserStub) Browse(url string) error {
+	b.URLs = append(b.URLs, url)
+	return nil
 }
 
 // New returns a non-TTY environment with no stored login. BB_* env vars are cleared.
 func New(t *testing.T) *Env {
 	t.Helper()
-	for _, k := range []string{"BB_TOKEN", "BB_EMAIL", "BB_REPO", "BB_WORKSPACE", "BB_CONFIG_DIR", "NO_COLOR"} {
+	for _, k := range []string{"BB_TOKEN", "BB_EMAIL", "BB_REPO", "BB_WORKSPACE", "BB_CONFIG_DIR", "BB_BROWSER", "NO_COLOR"} {
 		t.Setenv(k, "")
 	}
+	isolateGit(t)
 	ios, in, out, errOut := iostreams.Test()
 	reg := &httpmock.Registry{}
 	t.Cleanup(func() { reg.Verify(t) })
@@ -43,12 +56,17 @@ func New(t *testing.T) *Env {
 		HTTP:      reg,
 		Keyring:   &config.MemoryKeyring{},
 		Prompter:  prompter.NewMock(t),
+		Browser:   &BrowserStub{},
 		ConfigDir: t.TempDir(),
+		SelfPath:  "/usr/local/bin/bb",
 	}
 	e.Factory = &cmdutil.Factory{
-		IOStreams: ios,
-		Prompter:  e.Prompter,
-		Config:    func() (*config.Config, error) { return config.Load(e.ConfigDir, e.Keyring) },
+		IOStreams:  ios,
+		Prompter:   e.Prompter,
+		Browser:    e.Browser,
+		GitClient:  &git.Client{Stdin: in, Stdout: errOut, Stderr: errOut},
+		Executable: func() string { return cmdutil.ExecutableName(e.SelfPath) },
+		Config:     func() (*config.Config, error) { return config.Load(e.ConfigDir, e.Keyring) },
 		HttpClient: func() (*http.Client, error) {
 			cfg, err := config.Load(e.ConfigDir, e.Keyring)
 			if err != nil {

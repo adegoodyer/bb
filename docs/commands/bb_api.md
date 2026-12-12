@@ -9,6 +9,10 @@ Makes an authenticated HTTP request to the Bitbucket Cloud API and prints the re
 The endpoint argument is a path relative to `https://api.bitbucket.org/2.0/`,
 or a full URL (such as a `next` link from a previous response).
 
+Placeholder values `{workspace}` (or `{owner}`), `{repo}` and `{branch}` in the
+endpoint argument are replaced with values from the repository of the current directory
+(or BB_REPO) and its checked-out branch.
+
 The default HTTP request method is "GET" normally and "POST" if any parameters
 were added. Override the method with `--method`.
 
@@ -45,6 +49,9 @@ bb api <endpoint> [flags]
 ```
 # Show the logged-in user
 $ bb api user
+
+# List branches of the current repository
+$ bb api 'repositories/{workspace}/{repo}/refs/branches' --paginate --jq '.[].name'
 
 # List your workspaces, all pages, slugs only
 $ bb api user/workspaces --paginate --jq '.[].workspace.slug'

@@ -19,6 +19,7 @@ type IOStreams struct {
 	stderrTTY bool
 	color     bool
 	width     int
+	theme     string
 }
 
 func System() *IOStreams {
@@ -36,13 +37,14 @@ func System() *IOStreams {
 		stderrTTY: term.IsTerminal(os.Stderr),
 		color:     t.IsColorEnabled(),
 		width:     w,
+		theme:     t.Theme(),
 	}
 }
 
 // Test returns streams backed by buffers; every stream starts as non-TTY.
 func Test() (*IOStreams, *bytes.Buffer, *bytes.Buffer, *bytes.Buffer) {
 	in, out, errOut := &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{}
-	return &IOStreams{In: in, Out: out, ErrOut: errOut, width: 80}, in, out, errOut
+	return &IOStreams{In: in, Out: out, ErrOut: errOut, width: 80, theme: "none"}, in, out, errOut
 }
 
 func (s *IOStreams) IsStdinTTY() bool   { return s.stdinTTY }
@@ -50,6 +52,9 @@ func (s *IOStreams) IsStdoutTTY() bool  { return s.stdoutTTY }
 func (s *IOStreams) IsStderrTTY() bool  { return s.stderrTTY }
 func (s *IOStreams) ColorEnabled() bool { return s.color }
 func (s *IOStreams) TerminalWidth() int { return s.width }
+
+// TerminalTheme is "dark", "light" or "none", for markdown rendering.
+func (s *IOStreams) TerminalTheme() string { return s.theme }
 
 func (s *IOStreams) SetStdinTTY(v bool)     { s.stdinTTY = v }
 func (s *IOStreams) SetStdoutTTY(v bool)    { s.stdoutTTY = v }

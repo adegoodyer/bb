@@ -1,62 +1,100 @@
 # bb
 
-CLI for Bitbucket Cloud, mirroring `gh` commands, flags and output where possible.
+Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
+
+- Same commands, flags and output as `gh` where Bitbucket has an equivalent, so `gh` habits and scripts carry over
+- Repositories: list, view, clone, set the default for a directory
+- `bb api` for any Bitbucket REST endpoint
+- `--json`, `--jq` and `--template` output for scripting
+- Pull requests next; see [what's planned](docs/design.md#scope)
+- Bitbucket Cloud (bitbucket.org) only - not Bitbucket Data Center/Server
 
 ## Install
 
-```sh
-go install github.com/adegoodyer/bb@latest
-```
+1. Install bb:
 
-- Or download a binary from [releases](https://github.com/adegoodyer/bb/releases)
-- Clashes with [babashka](https://babashka.org)'s `bb` binary - whichever is first on `PATH` wins
+   ```sh
+   go install github.com/adegoodyer/bb@latest
+   ```
 
-## Authenticate
+   - Needs Go 1.27+; installs to `~/go/bin` (or `$GOBIN`), which must be on your `PATH`
+   - Or download a binary from [releases](https://github.com/adegoodyer/bb/releases) and put it on your `PATH`
 
-### Create an API token
+2. Check it runs:
+
+   ```sh
+   bb --version
+   ```
+
+   - Clashes with [babashka](https://babashka.org)'s `bb` - if both are installed, whichever is first on `PATH` wins
+
+## Set up
+
+### 1. Create an API token
 
 1. Open <https://id.atlassian.com/manage-profile/security/api-tokens>
 2. **Create API token with scopes** - not plain "Create API token"; Bitbucket rejects tokens without scopes
 3. Name (e.g. `bb-cli`) and expiry (e.g. 1 month) -> **Next**
 4. App: **Bitbucket** -> **Next**
-5. Scopes:
+5. Select scopes:
 
 | Scope                         | Needed for                       |
 | ----------------------------- | -------------------------------- |
 | `read:user:bitbucket`         | login (required)                 |
 | `read:workspace:bitbucket`    | login (required)                 |
-| `read:repository:bitbucket`   | `repo` commands, clone           |
-| `write:repository:bitbucket`  | push, `repo` edits               |
+| `read:repository:bitbucket`   | `repo` commands, clone, pull     |
+| `write:repository:bitbucket`  | push                             |
 | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks`       |
 | `write:pullrequest:bitbucket` | `pr create/merge/review/comment` |
 
 6. **Next** -> **Create** -> copy the token (shown once)
 
-- Expired token -> create a new one and run `bb auth login` again
-
-### Log in
-
-- `bb auth login` - prompts for your Atlassian account email and the token
-  - Email must be the one you log in to Atlassian with
-- `bb auth login --email me@example.com --with-token < token.txt` - non-interactive
-- `BB_TOKEN` (+ `BB_EMAIL` for an API token) - per command; `BB_TOKEN` alone is sent as a Bearer access token
-
-## Usage
+### 2. Log in
 
 ```sh
-bb auth status
-bb api user
-bb api user/workspaces --paginate --jq '.[].workspace.slug'
+bb auth login
 ```
 
+- Choose HTTPS or SSH for git, then enter your Atlassian account email and paste the token
+  - The email must be the one you log in to Atlassian with
+- With more than one workspace, pick a default - used when a command doesn't name one
+- Check it worked: `bb auth status`
+- Token expired -> create a new one and run `bb auth login` again
+
+### 3. Git over HTTPS (if you chose HTTPS)
+
+```sh
+bb auth setup-git
+```
+
+- Makes git use your bb token for `https://bitbucket.org`, so clone, pull and push don't prompt
+- Adds a `credential "https://bitbucket.org"` entry to your global git config
+- Not needed for SSH - git uses your SSH key
+
+### 4. Shell completion (optional)
+
+```sh
+echo 'eval "$(bb completion bash)"' >> ~/.bashrc
+```
+
+- Also `zsh`, `fish` and `powershell` - see `bb completion --help`
+
+## Use
+
+```sh
+bb repo list
+bb repo view acme/widgets
+bb repo clone acme/widgets
+cd widgets && bb repo view
+bb api 'repositories/{workspace}/{repo}/refs/branches' --paginate --jq '.[].name'
+```
+
+- Inside a clone, commands act on that repository; elsewhere, name it as `WORKSPACE/REPO`
+- `BB_TOKEN` (+ `BB_EMAIL`) authenticate a single command, e.g. in CI; `BB_TOKEN` alone is sent as an access token
+
+## More information
+
+- `bb --help`, `bb <command> --help`
 - [Command reference](docs/commands/bb.md)
-- [Design](docs/design.md)
-
-## Development
-
-```sh
-task test
-task lint
-task build
-task docs
-```
+- [Design and roadmap](docs/design.md)
+- [Developing bb](DEVELOPMENT.md)

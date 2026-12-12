@@ -15,7 +15,9 @@ import (
 	"strings"
 
 	"github.com/MakeNowJust/heredoc"
+	"github.com/adegoodyer/bb/internal/bbrepo"
 	"github.com/adegoodyer/bb/internal/bitbucket"
+	"github.com/adegoodyer/bb/internal/git"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/adegoodyer/bb/pkg/iostreams"
 	"github.com/cli/go-gh/v2/pkg/jq"
@@ -27,6 +29,8 @@ import (
 type Options struct {
 	IO         *iostreams.IOStreams
 	HttpClient func() (*http.Client, error)
+	BaseRepo   func() (bbrepo.Repo, error)
+	GitClient  *git.Client
 
 	Path           string
 	Method         string
@@ -43,7 +47,7 @@ type Options struct {
 }
 
 func NewCmdApi(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
-	opts := &Options{IO: f.IOStreams, HttpClient: f.HttpClient}
+	opts := &Options{IO: f.IOStreams, HttpClient: f.HttpClient, BaseRepo: f.BaseRepo, GitClient: f.GitClient}
 	cmd := &cobra.Command{
 		Use:   "api <endpoint>",
 		Short: "Make an authenticated Bitbucket API request",
@@ -52,6 +56,10 @@ func NewCmdApi(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 
 			The endpoint argument is a path relative to %[1]shttps://api.bitbucket.org/2.0/%[1]s,
 			or a full URL (such as a %[1]snext%[1]s link from a previous response).
+
+			Placeholder values %[1]s{workspace}%[1]s (or %[1]s{owner}%[1]s), %[1]s{repo}%[1]s and %[1]s{branch}%[1]s in the
+			endpoint argument are replaced with values from the repository of the current directory
+			(or BB_REPO) and its checked-out branch.
 
 			The default HTTP request method is "GET" normally and "POST" if any parameters
 			were added. Override the method with %[1]s--method%[1]s.
@@ -82,6 +90,9 @@ func NewCmdApi(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 		Example: heredoc.Doc(`
 			# Show the logged-in user
 			$ bb api user
+
+			# List branches of the current repository
+			$ bb api 'repositories/{workspace}/{repo}/refs/branches' --paginate --jq '.[].name'
 
 			# List your workspaces, all pages, slugs only
 			$ bb api user/workspaces --paginate --jq '.[].workspace.slug'
@@ -153,7 +164,11 @@ func apiRun(ctx context.Context, opts *Options) error {
 	if len(params) > 0 && !opts.MethodExplicit {
 		method = http.MethodPost
 	}
-	reqURL := client.URL(opts.Path)
+	path, err := fillPlaceholders(ctx, opts.Path, opts)
+	if err != nil {
+		return err
+	}
+	reqURL := client.URL(path)
 	var reqBody []byte
 	if opts.RequestInput != "" {
 		reqBody, err = readInput(opts.RequestInput, opts.IO.In)
