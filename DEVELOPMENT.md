@@ -16,6 +16,7 @@
 | `task test`  | `go test ./...`                                      |
 | `task lint`  | `go vet` + golangci-lint (same pinned version as CI) |
 | `task docs`  | regenerates `docs/commands/` from scratch (removed commands leave no pages) |
+| `task test:live` | live smoke tests against a throwaway repo (see Testing) |
 
 - Run locally: `task build && ./bb ...`
 - On `PATH` (needed for completion and for running bb inside other repos): `go install .` -> `~/go/bin/bb`
@@ -66,13 +67,21 @@ internal/docgen/          # `task docs`
   - `e.IO.SetTerminalWidth(120)` - wide tables (the default 80 columns truncates)
   - `prtest.Capture(&body, resp)` - responder that records the request's JSON body
   - `httpmock.QueryMatcher(...)` - match query values; `""` asserts a parameter is absent
-- No live API in tests or CI; check against a real workspace by hand (`./bb ...`) before calling a step done
+- No live API in unit tests or CI
+- Live smoke tests: `test/live/` behind `//go:build live`, run with `task test:live`
+  - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`; skips otherwise
+  - Uses env vars, so the stored login is untouched; config and git config are temporary
+  - Touches only that repo: `bb-live-` branches and PRs (no default reviewers), `BB_LIVE_` variables, a restored description
+  - Cleans up leftovers from earlier runs first
+  - Merges are skipped (PR closed instead) when the repo's merge checks block them
 
 ### Gotchas
 
 - go-gh's piped table printer writes each row as it's added, not on `Render` - handle `--json` before adding rows
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
+- Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name
+- Mergeability checks carry `type` and `check.kind`, not `key` - stub fixtures must use the real shapes
 - Deliberate differences from gh go in the design doc's command mappings
 
 ## Matching gh

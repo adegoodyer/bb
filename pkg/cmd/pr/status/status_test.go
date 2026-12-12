@@ -121,7 +121,7 @@ func TestStatusConflicts(t *testing.T) {
 	stubQuery(e, qReview, `[]`)
 	stubPR(e, 14, "Add widgets", "widgets", `[]`)
 	e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/pullrequests/14/mergeability/checks"),
-		httpmock.StringResponse(`{"values":[{"key":"git_mergeability_check","blocking":true}]}`))
+		httpmock.StringResponse(`{"values":[{"type":"git_mergeability_check","blocking":true,"status":"FAILED","reason":"conflict"}]}`))
 
 	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "pr status -R acme/widgets -c"); err != nil {
 		t.Fatal(err)

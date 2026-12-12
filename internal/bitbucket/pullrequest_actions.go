@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -143,12 +144,65 @@ func (c *Client) UpdatePullRequest(ctx context.Context, workspace, slug string, 
 	return &pr, err
 }
 
+// MergeabilityCheck is one entry of /mergeability/checks. Bitbucket identifies checks by
+// type; "standard_merge_check" entries carry check.kind, requirement and observed.
 type MergeabilityCheck struct {
-	Key      string `json:"key"`
 	Type     string `json:"type"`
 	Blocking bool   `json:"blocking"`
 	Status   string `json:"status"`
-	State    string `json:"state"`
+	Reason   string `json:"reason"`
+	Check    struct {
+		Kind string `json:"kind"`
+	} `json:"check"`
+	Requirement map[string]any `json:"requirement"`
+	Observed    map[string]any `json:"observed"`
+}
+
+// Describe says why a check blocks merging, e.g. "it needs at least 1 approval (has 0)".
+func (c MergeabilityCheck) Describe() string {
+	num := func(m map[string]any, k string) int {
+		if f, ok := m[k].(float64); ok {
+			return int(f)
+		}
+		return 0
+	}
+	plural := func(n int, one, many string) string {
+		if n == 1 {
+			return fmt.Sprintf("%d %s", n, one)
+		}
+		return fmt.Sprintf("%d %s", n, many)
+	}
+	switch c.Type {
+	case "git_mergeability_check":
+		if c.Reason != "" && c.Reason != "conflict" {
+			return "it can't be merged by git (" + c.Reason + ")"
+		}
+		return "it has merge conflicts"
+	case "current_user_permission_check":
+		return "you don't have permission to merge it"
+	case "pullrequest_state_check":
+		return "it isn't open"
+	case "standard_merge_check":
+		r, o := c.Requirement, c.Observed
+		switch c.Check.Kind {
+		case "minimum_approvals":
+			return fmt.Sprintf("it needs at least %s (has %d)", plural(num(r, "minimum_approvals"), "approval", "approvals"), num(o, "approval_count"))
+		case "minimum_successful_builds":
+			return fmt.Sprintf("it needs at least %s (has %d)", plural(num(r, "minimum_successful_builds"), "successful build", "successful builds"), num(o, "successful_build_count"))
+		case "no_changes_requested":
+			return "changes have been requested"
+		case "failed_builds":
+			return "it has " + plural(num(o, "failed_build_count"), "failed build", "failed builds")
+		case "in_progress_builds":
+			return "it has " + plural(num(o, "in_progress_build_count"), "build", "builds") + " in progress"
+		case "resolved_tasks":
+			return "it has " + plural(num(o, "unresolved_task_count"), "unresolved task", "unresolved tasks")
+		case "":
+			return c.Type
+		}
+		return strings.ReplaceAll(c.Check.Kind, "_", " ")
+	}
+	return strings.ReplaceAll(c.Type, "_", " ")
 }
 
 func (c *Client) MergeabilityChecks(ctx context.Context, workspace, slug string, id int) ([]MergeabilityCheck, error) {

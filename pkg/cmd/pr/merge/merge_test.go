@@ -35,7 +35,7 @@ func stubMerge(e *cmdtest.Env, got *map[string]any) {
 
 func setup(t *testing.T, fns ...func(map[string]any)) *cmdtest.Env {
 	e := prtest.Setup(t, fns...).TTY()
-	stubChecks(e, `[{"key":"git_mergeability_check","blocking":false}]`)
+	stubChecks(e, `[{"type":"git_mergeability_check","blocking":false,"status":"PASSED"}]`)
 	stubBranch(e, allStrategies, "merge_commit")
 	return e
 }
@@ -105,10 +105,26 @@ func TestMergeStrategyNotAllowed(t *testing.T) {
 func TestMergeBlockedByChecks(t *testing.T) {
 	e := prtest.Setup(t)
 	stubBranch(e, allStrategies, "merge_commit")
-	stubChecks(e, `[{"key":"git_mergeability_check","blocking":true},{"key":"pullrequest_state_check","blocking":false},{"key":"minimum_approvals","blocking":true}]`)
+	// Shapes as returned by Bitbucket (no "key"; standard checks carry check.kind).
+	stubChecks(e, `[
+		{"type":"pullrequest_state_check","blocking":false,"status":"PASSED"},
+		{"type":"git_mergeability_check","blocking":true,"status":"FAILED","reason":"conflict"},
+		{"type":"standard_merge_check","blocking":true,"status":"FAILED","check":{"kind":"minimum_approvals"},
+		 "requirement":{"minimum_approvals":2},"observed":{"approval_count":1}},
+		{"type":"standard_merge_check","blocking":true,"status":"FAILED","check":{"kind":"minimum_successful_builds"},
+		 "requirement":{"minimum_successful_builds":1},"observed":{"successful_build_count":0}},
+		{"type":"standard_merge_check","blocking":true,"status":"FAILED","check":{"kind":"resolved_tasks"},
+		 "requirement":{"unresolved_tasks_allowed":false},"observed":{"unresolved_task_count":3}},
+		{"type":"standard_merge_check","blocking":false,"status":"PASSED","check":{"kind":"failed_builds"}}
+	]`)
 	err := run(e, "-m")
-	if want := "pull request acme/widgets#12 is not mergeable:\n  - git_mergeability_check\n  - minimum_approvals"; err == nil || err.Error() != want {
-		t.Errorf("err = %v", err)
+	want := "pull request acme/widgets#12 is not mergeable:\n" +
+		"  - it has merge conflicts\n" +
+		"  - it needs at least 2 approvals (has 1)\n" +
+		"  - it needs at least 1 successful build (has 0)\n" +
+		"  - it has 3 unresolved tasks"
+	if err == nil || err.Error() != want {
+		t.Errorf("err:\n%v\nwant:\n%s", err, want)
 	}
 }
 

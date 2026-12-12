@@ -1,7 +1,9 @@
 package variable_test
 
 import (
+	"github.com/adegoodyer/bb/pkg/cmd/pipevar"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/adegoodyer/bb/pkg/cmd/pr/prtest"
@@ -18,11 +20,18 @@ const existing = `{"values":[
 	{"uuid":"{v3}","key":"STAGE","value":"dev","secured":false}
 ]}`
 
+func init() { pipevar.LookupDelay = 0 }
+
+const conflict = `{"type":"error","error":{"message":"A variable with this key already exists"}}`
+
 func setup(t *testing.T) *cmdtest.Env {
 	e := cmdtest.New(t)
 	e.Login(t, "monalisa", "mona@example.com", "ATATT-secret")
-	e.HTTP.Register(httpmock.REST("GET", repoVars), httpmock.StringResponse(existing))
 	return e
+}
+
+func stubList(e *cmdtest.Env, body string) {
+	e.HTTP.Register(httpmock.REST("GET", repoVars), httpmock.StringResponse(body))
 }
 
 func run(e *cmdtest.Env, args ...string) error {
@@ -31,6 +40,7 @@ func run(e *cmdtest.Env, args ...string) error {
 
 func TestList(t *testing.T) {
 	e := setup(t).TTY()
+	stubList(e, existing)
 	if err := run(e, "list"); err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +52,7 @@ func TestList(t *testing.T) {
 
 func TestListJSON(t *testing.T) {
 	e := setup(t)
+	stubList(e, existing)
 	if err := run(e, "list", "--json", "name,value"); err != nil {
 		t.Fatal(err)
 	}
@@ -62,6 +73,7 @@ func TestGet(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			e := setup(t)
+			stubList(e, existing)
 			err := run(e, "get", tt.name)
 			if tt.wantErr != "" {
 				if err == nil || err.Error() != tt.wantErr {
@@ -80,7 +92,7 @@ func TestGet(t *testing.T) {
 }
 
 func TestSet(t *testing.T) {
-	t.Run("new", func(t *testing.T) {
+	t.Run("new: create only, no list lookup", func(t *testing.T) {
 		e := setup(t).TTY()
 		var body map[string]any
 		e.HTTP.Register(httpmock.REST("POST", repoVars), prtest.Capture(&body, `{}`))
@@ -94,10 +106,12 @@ func TestSet(t *testing.T) {
 			t.Errorf("stdout = %q", got)
 		}
 	})
-	t.Run("existing from stdin", func(t *testing.T) {
+	t.Run("existing: 409 then update", func(t *testing.T) {
 		e := setup(t).TTY()
 		e.IO.SetStdinTTY(false)
 		e.Stdin.WriteString("us-east-1\n")
+		e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.StatusStringResponse(409, conflict))
+		stubList(e, existing)
 		var body map[string]any
 		e.HTTP.Register(httpmock.REST("PUT", repoVars+"/{v2}"), prtest.Capture(&body, `{}`))
 		if err := run(e, "set", "REGION"); err != nil {
@@ -124,6 +138,8 @@ func TestSet(t *testing.T) {
 	})
 	t.Run("existing secret", func(t *testing.T) {
 		e := setup(t)
+		e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.StatusStringResponse(409, conflict))
+		stubList(e, existing)
 		err := run(e, "set", "API_KEY", "-b", "x")
 		want := "API_KEY is a secret in acme/widgets, and Bitbucket can't make a secret plain again; delete it first with: bb secret delete API_KEY"
 		if err == nil || err.Error() != want {
@@ -135,6 +151,7 @@ func TestSet(t *testing.T) {
 func TestDelete(t *testing.T) {
 	t.Run("variable", func(t *testing.T) {
 		e := setup(t).TTY()
+		stubList(e, existing)
 		e.HTTP.Register(httpmock.REST("DELETE", repoVars+"/{v3}"), httpmock.StatusStringResponse(204, ""))
 		if err := run(e, "delete", "STAGE"); err != nil {
 			t.Fatal(err)
@@ -143,11 +160,43 @@ func TestDelete(t *testing.T) {
 			t.Errorf("stdout = %q", got)
 		}
 	})
+	t.Run("waits for a lagging list", func(t *testing.T) {
+		e := setup(t)
+		stubList(e, `{"values":[]}`)
+		stubList(e, existing)
+		e.HTTP.Register(httpmock.REST("DELETE", repoVars+"/{v3}"), httpmock.StatusStringResponse(204, ""))
+		if err := run(e, "delete", "STAGE"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("not found after retries", func(t *testing.T) {
+		e := setup(t)
+		for i := 0; i < 4; i++ {
+			stubList(e, `{"values":[]}`)
+		}
+		if err := run(e, "delete", "NOPE"); err == nil || err.Error() != "variable NOPE was not found" {
+			t.Errorf("err = %v", err)
+		}
+	})
 	t.Run("secret", func(t *testing.T) {
 		e := setup(t)
+		stubList(e, existing)
 		err := run(e, "delete", "API_KEY")
 		if want := "API_KEY is a secret, not a variable; use: bb secret delete API_KEY"; err == nil || err.Error() != want {
 			t.Errorf("err = %v", err)
 		}
 	})
+}
+
+// A redirect would turn the POST into a GET (Go follows 301/302 that way), which
+// would look like success without creating anything. bb must fail instead.
+func TestSetFailsWhenRedirected(t *testing.T) {
+	e := setup(t)
+	e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.WithHeader(
+		httpmock.StatusStringResponse(301, ""), "Location", "https://api.bitbucket.org/2.0/"+repoVars+"/"))
+	err := run(e, "set", "TIER", "-b", "gold")
+	want := "Bitbucket redirected POST " + "https://api.bitbucket.org/2.0/" + repoVars + " to https://api.bitbucket.org/2.0/" + repoVars + "/; refusing to follow it as a GET"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %v\nwant it to contain: %s", err, want)
+	}
 }

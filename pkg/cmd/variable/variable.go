@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/MakeNowJust/heredoc"
+	"github.com/adegoodyer/bb/internal/bitbucket"
 	"github.com/adegoodyer/bb/pkg/cmd/pipevar"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/cli/go-gh/v2/pkg/tableprinter"
@@ -136,24 +137,21 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			existing, err := s.Client.ListVariables(ctx, s.Path)
-			if err != nil {
-				return err
-			}
 			cs := f.IOStreams.ColorScheme()
 			for _, p := range pairs {
 				key, value := p[0], p[1]
-				verb := "Created"
-				if v := pipevar.Find(existing, key); v != nil {
+				existed, err := s.Set(ctx, key, value, false, func(v *bitbucket.PipelineVariable) error {
 					if v.Secured {
 						return fmt.Errorf("%s is a secret in %s, and Bitbucket can't make a secret plain again; delete it first with: bb secret delete %s", key, s.Label, key)
 					}
-					if err := s.Client.UpdateVariable(ctx, s.Path, v.UUID, key, value, false); err != nil {
-						return err
-					}
-					verb = "Updated"
-				} else if err := s.Client.CreateVariable(ctx, s.Path, key, value, false); err != nil {
+					return nil
+				})
+				if err != nil {
 					return err
+				}
+				verb := "Created"
+				if existed {
+					verb = "Updated"
 				}
 				if f.IOStreams.IsStdoutTTY() {
 					fmt.Fprintf(f.IOStreams.Out, "%s %s variable %s for %s\n", cs.SuccessIcon(), verb, key, s.Label)
@@ -181,11 +179,10 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			vars, err := s.Client.ListVariables(ctx, s.Path)
+			v, err := s.Lookup(ctx, args[0])
 			if err != nil {
 				return err
 			}
-			v := pipevar.Find(vars, args[0])
 			switch {
 			case v == nil:
 				return fmt.Errorf("variable %s was not found", args[0])

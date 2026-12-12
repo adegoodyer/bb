@@ -85,7 +85,7 @@ func (l *loader) load(id int) (*entry, error) {
 		}
 		has := false
 		for _, c := range checks {
-			has = has || (c.Key == "git_mergeability_check" && c.Blocking)
+			has = has || (c.Type == "git_mergeability_check" && c.Blocking)
 		}
 		e.conflicts = &has
 	}

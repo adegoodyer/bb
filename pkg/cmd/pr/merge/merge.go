@@ -183,7 +183,7 @@ func mergeRun(ctx context.Context, opts *Options) error {
 	var blocking []string
 	for _, c := range checks {
 		if c.Blocking {
-			blocking = append(blocking, "  - "+checkName(c))
+			blocking = append(blocking, "  - "+c.Describe())
 		}
 	}
 	if len(blocking) > 0 {
@@ -224,13 +224,6 @@ func mergeRun(ctx context.Context, opts *Options) error {
 		}
 	}
 	return nil
-}
-
-func checkName(c bitbucket.MergeabilityCheck) string {
-	if c.Key != "" {
-		return c.Key
-	}
-	return c.Type
 }
 
 func commitMessage(subject, body string) string {

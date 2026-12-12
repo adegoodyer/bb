@@ -5,10 +5,13 @@ package pipevar
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/adegoodyer/bb/internal/bitbucket"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
@@ -155,4 +158,53 @@ func (v Export) ExportData(fields []string) map[string]any {
 		}
 	}
 	return data
+}
+
+// Bitbucket's variable list lags a few seconds behind writes, so a lookup that misses
+// is retried before giving up. Tests set LookupDelay to 0.
+var (
+	LookupDelay    = 2 * time.Second
+	lookupAttempts = 4
+)
+
+// Lookup finds key in the scope's variables, retrying while the list catches up.
+func (s *Scope) Lookup(ctx context.Context, key string) (*bitbucket.PipelineVariable, error) {
+	for attempt := 1; ; attempt++ {
+		vars, err := s.Client.ListVariables(ctx, s.Path)
+		if err != nil {
+			return nil, err
+		}
+		if v := Find(vars, key); v != nil || attempt == lookupAttempts {
+			return v, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(LookupDelay):
+		}
+	}
+}
+
+// Set creates key, or updates it when Bitbucket says it already exists (409). Creating
+// first avoids relying on the lagging list. check sees the existing variable before an
+// update and can refuse it; Set reports whether the variable existed.
+func (s *Scope) Set(ctx context.Context, key, value string, secured bool, check func(existing *bitbucket.PipelineVariable) error) (bool, error) {
+	err := s.Client.CreateVariable(ctx, s.Path, key, value, secured)
+	var httpErr *bitbucket.HTTPError
+	if err == nil || !errors.As(err, &httpErr) || httpErr.StatusCode != http.StatusConflict {
+		return false, err
+	}
+	v, err := s.Lookup(ctx, key)
+	if err != nil {
+		return true, err
+	}
+	if v == nil {
+		return true, fmt.Errorf("%s already exists in %s, but Bitbucket didn't list it; try again in a few seconds", key, s.Label)
+	}
+	if check != nil {
+		if err := check(v); err != nil {
+			return true, err
+		}
+	}
+	return true, s.Client.UpdateVariable(ctx, s.Path, v.UUID, key, value, secured)
 }

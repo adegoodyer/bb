@@ -2,6 +2,8 @@ package secret_test
 
 import (
 	"errors"
+
+	"github.com/adegoodyer/bb/pkg/cmd/pipevar"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -21,6 +23,10 @@ const existing = `{"values":[
 	{"uuid":"{v2}","key":"REGION","value":"eu-west-1","secured":false},
 	{"uuid":"{v3}","key":"DEPLOY_KEY","secured":true}
 ]}`
+
+func init() { pipevar.LookupDelay = 0 }
+
+const conflict = `{"type":"error","error":{"message":"A variable with this key already exists"}}`
 
 func setup(t *testing.T) *cmdtest.Env {
 	e := cmdtest.New(t)
@@ -70,7 +76,6 @@ func TestList(t *testing.T) {
 
 func TestSetNew(t *testing.T) {
 	e := setup(t).TTY()
-	stubList(e, repoVars, existing)
 	var body map[string]any
 	e.HTTP.Register(httpmock.REST("POST", repoVars), prtest.Capture(&body, `{}`))
 
@@ -87,6 +92,7 @@ func TestSetNew(t *testing.T) {
 
 func TestSetUpdatesExisting(t *testing.T) {
 	e := setup(t)
+	e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.StatusStringResponse(409, conflict))
 	stubList(e, repoVars, existing)
 	var body map[string]any
 	e.HTTP.Register(httpmock.REST("PUT", repoVars+"/{v1}"), prtest.Capture(&body, `{}`))
@@ -102,6 +108,7 @@ func TestSetUpdatesExisting(t *testing.T) {
 
 func TestSetConvertsPlainVariable(t *testing.T) {
 	e := setup(t).TTY()
+	e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.StatusStringResponse(409, conflict))
 	stubList(e, repoVars, existing)
 	var body map[string]any
 	e.HTTP.Register(httpmock.REST("PUT", repoVars+"/{v2}"), prtest.Capture(&body, `{}`))
@@ -120,7 +127,6 @@ func TestSetConvertsPlainVariable(t *testing.T) {
 
 func TestSetPrompt(t *testing.T) {
 	e := setup(t).TTY()
-	stubList(e, repoVars, existing)
 	e.Prompter.RegisterPassword("Paste your secret:", func(string) (string, error) { return "typed", nil })
 	var body map[string]any
 	e.HTTP.Register(httpmock.REST("POST", repoVars), prtest.Capture(&body, `{}`))
@@ -138,10 +144,11 @@ func TestSetFromEnvFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("# comment\nAPI_KEY=abc\nexport NEW_ONE=\"quoted value\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	stubList(e, repoVars, existing)
 	var put, post map[string]any
+	e.HTTP.Register(httpmock.REST("POST", repoVars), httpmock.StatusStringResponse(409, conflict)) // API_KEY exists
+	stubList(e, repoVars, existing)
 	e.HTTP.Register(httpmock.REST("PUT", repoVars+"/{v1}"), prtest.Capture(&put, `{}`))
-	e.HTTP.Register(httpmock.REST("POST", repoVars), prtest.Capture(&post, `{}`))
+	e.HTTP.Register(httpmock.REST("POST", repoVars), prtest.Capture(&post, `{}`)) // NEW_ONE is new
 
 	if err := run(e, "set", "-f", path); err != nil {
 		t.Fatal(err)
@@ -163,7 +170,6 @@ func TestScopes(t *testing.T) {
 		e := setup(t).TTY()
 		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/environments"), httpmock.StringResponse(
 			`{"values":[{"uuid":"{env-t}","name":"Test"},{"uuid":"{env-p}","name":"Production"}]}`))
-		stubList(e, "repositories/acme/widgets/deployments_config/environments/{env-p}/variables", `{"values":[]}`)
 		e.HTTP.Register(httpmock.REST("POST", "repositories/acme/widgets/deployments_config/environments/{env-p}/variables"), httpmock.StringResponse(`{}`))
 		if err := run(e, "set", "TOKEN", "-b", "x", "-e", "production"); err != nil {
 			t.Fatal(err)
@@ -196,7 +202,9 @@ func TestDelete(t *testing.T) {
 	})
 	t.Run("missing", func(t *testing.T) {
 		e := setup(t)
-		stubList(e, repoVars, existing)
+		for i := 0; i < 4; i++ { // delete retries while Bitbucket's list catches up
+			stubList(e, repoVars, existing)
+		}
 		err := run(e, "delete", "NOPE")
 		if want := "no secret named NOPE in acme/widgets"; err == nil || err.Error() != want {
 			t.Errorf("err = %v", err)

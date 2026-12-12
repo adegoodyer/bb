@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/MakeNowJust/heredoc"
+	"github.com/adegoodyer/bb/internal/bitbucket"
 	"github.com/adegoodyer/bb/pkg/cmd/pipevar"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/cli/go-gh/v2/pkg/tableprinter"
@@ -113,21 +114,16 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			existing, err := s.Client.ListVariables(ctx, s.Path)
-			if err != nil {
-				return err
-			}
 			cs := f.IOStreams.ColorScheme()
 			for _, p := range pairs {
 				key, value := p[0], p[1]
-				if v := pipevar.Find(existing, key); v != nil {
-					if err := s.Client.UpdateVariable(ctx, s.Path, v.UUID, key, value, true); err != nil {
-						return err
-					}
+				_, err := s.Set(ctx, key, value, true, func(v *bitbucket.PipelineVariable) error {
 					if !v.Secured {
 						fmt.Fprintf(f.IOStreams.ErrOut, "%s %s was a plain variable; it is now secured and its value can no longer be read\n", cs.WarningIcon(), key)
 					}
-				} else if err := s.Client.CreateVariable(ctx, s.Path, key, value, true); err != nil {
+					return nil
+				})
+				if err != nil {
 					return err
 				}
 				if f.IOStreams.IsStdoutTTY() {
@@ -156,11 +152,10 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			vars, err := s.Client.ListVariables(ctx, s.Path)
+			v, err := s.Lookup(ctx, args[0])
 			if err != nil {
 				return err
 			}
-			v := pipevar.Find(vars, args[0])
 			switch {
 			case v == nil:
 				return fmt.Errorf("no secret named %s in %s", args[0], s.Label)

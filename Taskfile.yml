@@ -20,6 +20,11 @@ tasks:
     cmds:
       - go test ./...
 
+  test:live:
+    desc: Run live tests against BB_LIVE_REPO (needs BB_TOKEN and BB_EMAIL)
+    cmds:
+      - go test -tags live -count=1 -v ./test/live/
+
   lint:
     desc: Run go vet and golangci-lint
     cmds:

@@ -4,6 +4,7 @@ package bitbucket
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -47,7 +48,21 @@ type Client struct {
 }
 
 func NewClient(h *http.Client) *Client {
-	return &Client{http: h, baseURL: DefaultBaseURL}
+	guarded := *h
+	guarded.CheckRedirect = refuseMethodChange
+	return &Client{http: &guarded, baseURL: DefaultBaseURL}
+}
+
+// refuseMethodChange stops Go from following a 301/302/303 on a write by re-sending it
+// as a GET, which would report success without the write having happened.
+func refuseMethodChange(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if orig := via[0]; req.Method != orig.Method {
+		return fmt.Errorf("Bitbucket redirected %s %s to %s; refusing to follow it as a %s", orig.Method, orig.URL, req.URL, req.Method) //nolint:staticcheck // proper noun
+	}
+	return nil
 }
 
 // URL resolves a path relative to the API base; absolute URLs pass through.
