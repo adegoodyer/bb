@@ -51,7 +51,8 @@ func NewCmdCheckout(f *cmdutil.Factory, runF func(*Options) error) *cobra.Comman
 			# Check out a specific PR into a branch of your choice
 			$ bb pr checkout 32 --branch review-32
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]

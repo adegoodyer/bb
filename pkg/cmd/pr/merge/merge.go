@@ -73,7 +73,8 @@ func NewCmdMerge(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 			If the destination branch has a merge queue, the pull request is added to the queue.
 			Remove it again with ` + "`--disable-auto`" + `.
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]
@@ -125,6 +126,7 @@ func NewCmdMerge(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	fl.BoolVar(&opts.Auto, "auto", false, "Not supported by Bitbucket; see the description")
 	fl.BoolVar(&opts.DisableAuto, "disable-auto", false, "Remove the pull request from the merge queue")
 	fl.StringVar(&opts.MatchHeadCommit, "match-head-commit", "", "Commit `SHA` that the pull request head must match to allow merge")
+	_ = cmd.RegisterFlagCompletionFunc("strategy", cmdutil.FixedCompletion("merge_commit", "squash", "fast_forward", "squash_fast_forward", "rebase_fast_forward", "rebase_merge"))
 	return cmd
 }
 

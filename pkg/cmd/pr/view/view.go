@@ -47,7 +47,8 @@ func NewCmdView(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 
 			With ` + "`--web`" + ` flag, open the pull request in a web browser instead.
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]

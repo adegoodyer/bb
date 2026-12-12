@@ -24,7 +24,14 @@ $ bb api user
 
 * [bb api](bb_api.md)	 - Make an authenticated Bitbucket API request
 * [bb auth](bb_auth.md)	 - Authenticate bb with Bitbucket
+* [bb browse](bb_browse.md)	 - Open repositories, pull requests, and more in the browser
 * [bb completion](bb_completion.md)	 - Generate shell completion scripts
+* [bb config](bb_config.md)	 - Manage configuration for bb
+* [bb environment](bb_environment.md)	 - Environment variables that can be used with bb
+* [bb exit-codes](bb_exit-codes.md)	 - Exit codes used by bb
+* [bb formatting](bb_formatting.md)	 - Formatting options for JSON data exported from bb
 * [bb pr](bb_pr.md)	 - Manage pull requests
+* [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
+* [bb status](bb_status.md)	 - Print information about relevant pull requests across repositories
 

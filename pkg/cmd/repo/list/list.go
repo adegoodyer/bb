@@ -77,6 +77,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	cmd.Flags().BoolVar(&opts.Source, "source", false, "Show only non-forks")
 	cmd.Flags().StringVarP(&opts.Language, "language", "l", "", "Filter by primary coding language")
 	cmd.Flags().StringVar(&opts.Project, "project", "", "Filter by Bitbucket project `key`")
+	_ = cmd.RegisterFlagCompletionFunc("visibility", cmdutil.FixedCompletion("public", "private"))
 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, bitbucket.RepositoryFields)
 	return cmd
 }

@@ -35,12 +35,18 @@ func helpFunc(ios *iostreams.IOStreams) func(*cobra.Command, []string) {
 		if cmd.HasAvailableSubCommands() {
 			if !cmd.HasParent() {
 				for _, g := range cmd.Groups() {
+					if g.ID == topicGroup {
+						continue
+					}
 					if list := commandList(cmd, g.ID); list != "" {
 						sections = append(sections, helpSection{g.Title, list})
 					}
 				}
 				if list := commandList(cmd, ""); list != "" {
 					sections = append(sections, helpSection{"ADDITIONAL COMMANDS", list})
+				}
+				if list := commandList(cmd, topicGroup); list != "" {
+					sections = append(sections, helpSection{"HELP TOPICS", list})
 				}
 			} else if list := commandList(cmd, "*"); list != "" {
 				sections = append(sections, helpSection{"AVAILABLE COMMANDS", list})

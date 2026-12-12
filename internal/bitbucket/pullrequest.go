@@ -324,3 +324,21 @@ func (c *Client) EffectiveDefaultReviewers(ctx context.Context, workspace, slug 
 	})
 	return out, err
 }
+
+// UserPullRequests lists a user's open pull requests across a workspace.
+func (c *Client) UserPullRequests(ctx context.Context, workspace, userUUID string, limit int) ([]PullRequest, error) {
+	var out []PullRequest
+	path := fmt.Sprintf("workspaces/%s/pullrequests/%s?state=OPEN&pagelen=50", url.PathEscape(workspace), url.PathEscape(userUUID))
+	err := c.Paginate(ctx, path, func(values json.RawMessage) (bool, error) {
+		var page []PullRequest
+		if err := json.Unmarshal(values, &page); err != nil {
+			return false, err
+		}
+		out = append(out, page...)
+		return len(out) < limit, nil
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, err
+}

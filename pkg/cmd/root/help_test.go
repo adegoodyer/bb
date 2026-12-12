@@ -19,12 +19,21 @@ USAGE
 
 CORE COMMANDS
   auth:          Authenticate bb with Bitbucket
+  browse:        Open repositories, pull requests, and more in the browser
   pr:            Manage pull requests
   repo:          Manage repositories
 
 ADDITIONAL COMMANDS
   api:           Make an authenticated Bitbucket API request
   completion:    Generate shell completion scripts
+  config:        Manage configuration for bb
+  status:        Print information about relevant pull requests across repositories
+
+HELP TOPICS
+  environment:   Environment variables that can be used with bb
+  exit-codes:    Exit codes used by bb
+  formatting:    Formatting options for JSON data exported from bb
+  reference:     A comprehensive reference of all bb commands
 
 FLAGS
   --help      Show help for command

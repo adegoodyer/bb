@@ -211,3 +211,24 @@ func TestViewHelpListsJSONFields(t *testing.T) {
 		t.Errorf("help:\n%s\nwant section:\n%s", e.Stdout.String(), want)
 	}
 }
+
+func TestViewMissingScopeError(t *testing.T) {
+	tests := []struct{ required, want string }{
+		{`["read:repository:bitbucket"]`, "your API token is missing the read:repository:bitbucket scope\n" +
+			"create a token with it at https://id.atlassian.com/manage-profile/security/api-tokens, then run: bb auth login"},
+		{`["read:repository:bitbucket","read:project:bitbucket"]`, "your API token is missing the read:repository:bitbucket and read:project:bitbucket scopes\n" +
+			"create a token with them at https://id.atlassian.com/manage-profile/security/api-tokens, then run: bb auth login"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.required, func(t *testing.T) {
+			e := setup(t)
+			e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets"), httpmock.StatusStringResponse(403,
+				`{"type":"error","error":{"message":"Your credentials lack one or more required privilege scopes.",
+				  "detail":{"required":`+tt.required+`,"granted":["read:user:bitbucket","read:workspace:bitbucket"]}}}`))
+			err := cmdtest.Run(root.NewCmdRoot(e.Factory), "repo view acme/widgets")
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("err:\n%v\nwant:\n%s", err, tt.want)
+			}
+		})
+	}
+}

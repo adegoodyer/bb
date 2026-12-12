@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -137,7 +138,18 @@ func writeYAML(path string, v any, mode os.FileMode) error {
 
 type UnknownKeyError struct{ Key string }
 
-func (e *UnknownKeyError) Error() string { return fmt.Sprintf("unknown config key %q", e.Key) }
+func (e *UnknownKeyError) Error() string {
+	keys := make([]string, len(Options))
+	for i, o := range Options {
+		keys[i] = o.Key
+	}
+	return fmt.Sprintf("unknown config key %q; known keys: %s", e.Key, strings.Join(keys, ", "))
+}
+
+// Known reports whether key is a config.yml option.
+func Known(key string) bool {
+	return slices.ContainsFunc(Options, func(o Option) bool { return o.Key == key })
+}
 
 type InvalidValueError struct {
 	Key, Value string
@@ -145,5 +157,5 @@ type InvalidValueError struct {
 }
 
 func (e *InvalidValueError) Error() string {
-	return fmt.Sprintf("failed to set %q to %q: valid values are %q", e.Key, e.Value, e.Allowed)
+	return fmt.Sprintf("failed to set %q to %q: valid values are '%s'", e.Key, e.Value, strings.Join(e.Allowed, "', '"))
 }

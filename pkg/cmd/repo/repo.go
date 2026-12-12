@@ -3,8 +3,13 @@ package repo
 
 import (
 	"github.com/adegoodyer/bb/pkg/cmd/repo/clone"
+	"github.com/adegoodyer/bb/pkg/cmd/repo/create"
+	repodelete "github.com/adegoodyer/bb/pkg/cmd/repo/delete"
+	"github.com/adegoodyer/bb/pkg/cmd/repo/edit"
+	"github.com/adegoodyer/bb/pkg/cmd/repo/fork"
 	"github.com/adegoodyer/bb/pkg/cmd/repo/list"
 	"github.com/adegoodyer/bb/pkg/cmd/repo/setdefault"
+	reposync "github.com/adegoodyer/bb/pkg/cmd/repo/sync"
 	"github.com/adegoodyer/bb/pkg/cmd/repo/view"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/spf13/cobra"
@@ -19,8 +24,13 @@ func NewCmdRepo(f *cmdutil.Factory) *cobra.Command {
 		Example: "$ bb repo view acme/widgets\n$ bb repo clone acme/widgets",
 	}
 	cmd.AddCommand(clone.NewCmdClone(f, nil))
+	cmd.AddCommand(create.NewCmdCreate(f, nil))
+	cmd.AddCommand(repodelete.NewCmdDelete(f))
+	cmd.AddCommand(edit.NewCmdEdit(f))
+	cmd.AddCommand(fork.NewCmdFork(f, nil))
 	cmd.AddCommand(list.NewCmdList(f, nil))
 	cmd.AddCommand(setdefault.NewCmdSetDefault(f, nil))
+	cmd.AddCommand(reposync.NewCmdSync(f))
 	cmd.AddCommand(view.NewCmdView(f, nil))
 	return cmd
 }

@@ -122,6 +122,8 @@ func NewCmdCreate(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 	fl.BoolVarP(&opts.Editor, "editor", "e", false, "Skip prompts and open the text editor to write the title and body in. The first line is the title and the remaining text is the body.")
 	fl.BoolVar(&opts.DryRun, "dry-run", false, "Print details instead of creating the PR")
 	fl.BoolVarP(&opts.Web, "web", "w", false, "Open the web browser to create a pull request")
+	_ = cmd.RegisterFlagCompletionFunc("base", cmdutil.CompleteBranches(f))
+	_ = cmd.RegisterFlagCompletionFunc("head", cmdutil.CompleteBranches(f))
 	return cmd
 }
 

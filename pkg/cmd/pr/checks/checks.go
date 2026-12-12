@@ -45,7 +45,8 @@ func NewCmdChecks(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 
 			Exits with code 1 if a check failed and 8 if checks are still pending.
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]

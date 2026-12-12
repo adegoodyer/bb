@@ -75,6 +75,7 @@ func NewCmdClone(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 			}
 			return nil
 		},
+		ValidArgsFunction: cmdutil.CompleteRepoArg(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			positional := args
 			if dash := cmd.ArgsLenAtDash(); dash >= 0 {

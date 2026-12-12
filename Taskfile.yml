@@ -30,4 +30,6 @@ tasks:
   docs:
     desc: Generate command reference in docs/commands
     cmds:
+      # regenerate from scratch so removed commands don't leave stale pages
+      - rm -rf docs/commands
       - go run ./internal/docgen docs/commands

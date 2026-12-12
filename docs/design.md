@@ -78,6 +78,16 @@
   - `--dry-run` doesn't push (gh may)
   - Default reviewers added by bb (the API doesn't), author excluded
 - `pr checkout`: fork PRs fetched from the fork URL with `branch.<name>.remote` set for `git pull`; a fork branch named like the base repo's main branch becomes `<workspace>-<branch>`
+- `repo create`: only flags you set are sent (Bitbucket defaults otherwise); no gitignore/license/README/template (API can't)
+- `repo fork`: `--workspace` (alias `--org`); `--remote` renames `origin` to `upstream` and makes it the default
+- `repo delete`: type the repo name to confirm; `--yes` when piped
+- `repo edit`: description, website, visibility, default branch, issues, wiki, fork policy, language, project
+- `repo sync`: local only - Bitbucket's API can't sync a fork
+- `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page
+- `status`: your PRs across the workspace (one call) + review requests in the N most recently updated repos
+- Missing token scopes: 403s name the missing scopes and how to fix them
+- Completion: `completion -s <shell>` (else `$SHELL`); values for fixed choices, local branches, repos (one page) and open PRs, 2s timeout
+- Help topics: `environment`, `exit-codes`, `formatting`, `reference`
 - Pager (`BB_PAGER` > `pager` config > `PAGER`) for `pr view` and `pr diff` in a terminal
 - `repo create`
   - `--project KEY`; if omitted, the workspace default (prompts in a terminal)

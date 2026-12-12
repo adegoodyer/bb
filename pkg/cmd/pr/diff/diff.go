@@ -59,7 +59,8 @@ func NewCmdDiff(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 			# Exclude files from diff output
 			$ bb pr diff --exclude '*.yml' --exclude 'generated/*'
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]
@@ -83,6 +84,7 @@ func NewCmdDiff(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	cmd.Flags().BoolVar(&opts.Patch, "patch", false, "Display diff in patch format")
 	cmd.Flags().StringSliceVarP(&opts.Exclude, "exclude", "e", nil, "Exclude files matching glob `patterns` from the diff")
 	cmd.Flags().BoolVarP(&opts.Web, "web", "w", false, "Open the pull request diff in the browser")
+	_ = cmd.RegisterFlagCompletionFunc("color", cmdutil.FixedCompletion("always", "never", "auto"))
 	return cmd
 }
 

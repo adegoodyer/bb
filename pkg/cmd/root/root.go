@@ -7,8 +7,12 @@ import (
 
 	"github.com/adegoodyer/bb/pkg/cmd/api"
 	"github.com/adegoodyer/bb/pkg/cmd/auth"
+	"github.com/adegoodyer/bb/pkg/cmd/browse"
+	"github.com/adegoodyer/bb/pkg/cmd/completion"
+	configcmd "github.com/adegoodyer/bb/pkg/cmd/config"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
+	"github.com/adegoodyer/bb/pkg/cmd/status"
 	"github.com/adegoodyer/bb/pkg/cmd/version"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/spf13/cobra"
@@ -53,8 +57,11 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.AddGroup(&cobra.Group{ID: "core", Title: "CORE COMMANDS"})
 	cmd.AddCommand(api.NewCmdApi(f, nil))
+	cmd.AddCommand(browse.NewCmdBrowse(f, nil))
+	cmd.AddCommand(configcmd.NewCmdConfig(f))
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
+	cmd.AddCommand(status.NewCmdStatus(f))
 	authCmd := auth.NewCmdAuth(f)
 	cmdutil.DisableAuthCheck(authCmd)
 	cmd.AddCommand(authCmd)
@@ -62,14 +69,14 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.DisableAuthCheck(versionCmd)
 	cmd.AddCommand(versionCmd)
 
+	addHelpTopics(cmd, f.IOStreams)
+
+	cmd.CompletionOptions.DisableDefaultCmd = true
+	cmd.AddCommand(completion.NewCmdCompletion(f))
 	cmd.InitDefaultHelpCmd()
-	cmd.InitDefaultCompletionCmd()
 	for _, c := range cmd.Commands() {
-		switch c.Name() {
-		case "help":
+		if c.Name() == "help" {
 			c.Hidden = true
-		case "completion":
-			c.Short = "Generate shell completion scripts"
 		}
 	}
 	return cmd

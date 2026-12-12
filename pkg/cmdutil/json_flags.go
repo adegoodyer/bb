@@ -43,6 +43,7 @@ func AddJSONFlags(cmd *cobra.Command, target **Exporter, fields []string) {
 	f.StringVarP(&filter, "jq", "q", "", "Filter JSON output using a jq `expression`")
 	f.StringVarP(&tmpl, "template", "t", "", "Format JSON output using a Go template; see \"bb help formatting\"")
 
+	_ = cmd.RegisterFlagCompletionFunc("json", FixedCompletion(fields...))
 	if cmd.Annotations == nil {
 		cmd.Annotations = map[string]string{}
 	}

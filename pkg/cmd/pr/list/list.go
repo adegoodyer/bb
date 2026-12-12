@@ -90,6 +90,9 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	fl.StringVarP(&opts.Search, "search", "S", "", "Search title and description")
 	fl.IntVarP(&opts.Limit, "limit", "L", 30, "Maximum number of items to fetch")
 	fl.BoolVarP(&opts.Web, "web", "w", false, "List pull requests in the web browser")
+	_ = cmd.RegisterFlagCompletionFunc("state", cmdutil.FixedCompletion("open", "closed", "merged", "all"))
+	_ = cmd.RegisterFlagCompletionFunc("base", cmdutil.CompleteBranches(f))
+	_ = cmd.RegisterFlagCompletionFunc("head", cmdutil.CompleteBranches(f))
 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, bitbucket.PullRequestFields)
 	return cmd
 }

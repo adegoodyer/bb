@@ -44,7 +44,8 @@ func NewCmdEdit(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 			$ bb pr edit 23 --add-reviewer monalisa --remove-reviewer "Octo Cat"
 			$ bb pr edit 23 --base develop
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]
@@ -83,6 +84,7 @@ func NewCmdEdit(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	fl.StringVarP(&base, "base", "B", "", "Change the base `branch` for this pull request")
 	fl.StringSliceVar(&opts.AddReviewers, "add-reviewer", nil, "Add reviewers by nickname, display name or {uuid}")
 	fl.StringSliceVar(&opts.RemoveReviewer, "remove-reviewer", nil, "Remove reviewers by nickname, display name or {uuid}")
+	_ = cmd.RegisterFlagCompletionFunc("base", cmdutil.CompleteBranches(f))
 	return cmd
 }
 

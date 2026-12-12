@@ -28,7 +28,8 @@ func NewCmdClose(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 
 			Bitbucket can't reopen a declined pull request; a new one has to be created.
 		`),
-		Args: cmdutil.ExactArgs(1, "cannot close pull request: number, url, or branch required"),
+		ValidArgsFunction: shared.CompletePRs(f),
+		Args:              cmdutil.ExactArgs(1, "cannot close pull request: number, url, or branch required"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts.Selector = args[0]
 			if runF != nil {

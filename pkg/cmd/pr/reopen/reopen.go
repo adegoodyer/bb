@@ -20,7 +20,8 @@ func NewCmdReopen(f *cmdutil.Factory) *cobra.Command {
 			Bitbucket can't reopen a declined pull request, through the API or the website.
 			This command explains how to create a new one from the same branch.
 		`),
-		Args: cmdutil.ExactArgs(1, "cannot reopen pull request: number, url, or branch required"),
+		ValidArgsFunction: shared.CompletePRs(f),
+		Args:              cmdutil.ExactArgs(1, "cannot reopen pull request: number, url, or branch required"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return reopenRun(cmd.Context(), deps, args[0])
 		},

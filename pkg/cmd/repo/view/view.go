@@ -46,7 +46,8 @@ func NewCmdView(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 
 			With ` + "`--branch`" + `, view a specific branch of the repository.
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: cmdutil.CompleteRepoArg(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.RepoArg = args[0]
@@ -59,6 +60,7 @@ func NewCmdView(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	}
 	cmd.Flags().BoolVarP(&opts.Web, "web", "w", false, "Open a repository in the browser")
 	cmd.Flags().StringVarP(&opts.Branch, "branch", "b", "", "View a specific branch of the repository")
+	_ = cmd.RegisterFlagCompletionFunc("branch", cmdutil.CompleteBranches(f))
 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, bitbucket.RepositoryFields)
 	return cmd
 }

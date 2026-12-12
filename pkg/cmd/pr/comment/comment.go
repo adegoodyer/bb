@@ -50,7 +50,8 @@ func NewCmdComment(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command
 			$ bb pr comment --edit-last --body "Fixed typo"
 			$ bb pr comment --delete-last --yes
 		`),
-		Args: cobra.MaximumNArgs(1),
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: shared.CompletePRs(f),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.Selector = args[0]

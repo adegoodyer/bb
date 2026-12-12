@@ -18,6 +18,9 @@ type Repository struct {
 	Name        string    `json:"name"`
 	FullName    string    `json:"full_name"`
 	Description string    `json:"description"`
+	HasIssues   bool      `json:"has_issues"`
+	HasWiki     bool      `json:"has_wiki"`
+	ForkPolicy  string    `json:"fork_policy"`
 	IsPrivate   bool      `json:"is_private"`
 	Language    string    `json:"language"`
 	CreatedOn   time.Time `json:"created_on"`
@@ -177,4 +180,48 @@ func (c *Client) ListRepositories(ctx context.Context, workspace string, opts Li
 		next = page.Next
 	}
 	return out, max(total, 0), nil
+}
+
+// CreateRepository creates workspace/slug from body (Bitbucket's shape).
+func (c *Client) CreateRepository(ctx context.Context, workspace, slug string, body map[string]any) (*Repository, error) {
+	var r Repository
+	_, _, err := c.send(ctx, http.MethodPost, repoPath(workspace, slug), body, &r)
+	return &r, err
+}
+
+// UpdateRepository PUTs body to workspace/slug.
+func (c *Client) UpdateRepository(ctx context.Context, workspace, slug string, body map[string]any) (*Repository, error) {
+	var r Repository
+	_, _, err := c.send(ctx, http.MethodPut, repoPath(workspace, slug), body, &r)
+	return &r, err
+}
+
+func (c *Client) DeleteRepository(ctx context.Context, workspace, slug string) error {
+	_, _, err := c.send(ctx, http.MethodDelete, repoPath(workspace, slug), nil, nil)
+	return err
+}
+
+// ForkRepository forks workspace/slug; body sets the target workspace and name.
+func (c *Client) ForkRepository(ctx context.Context, workspace, slug string, body map[string]any) (*Repository, error) {
+	var r Repository
+	_, _, err := c.send(ctx, http.MethodPost, repoPath(workspace, slug)+"/forks", body, &r)
+	return &r, err
+}
+
+type Project struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
+
+func (c *Client) Projects(ctx context.Context, workspace string) ([]Project, error) {
+	var out []Project
+	err := c.Paginate(ctx, "workspaces/"+url.PathEscape(workspace)+"/projects?pagelen=100", func(values json.RawMessage) (bool, error) {
+		var page []Project
+		if err := json.Unmarshal(values, &page); err != nil {
+			return false, err
+		}
+		out = append(out, page...)
+		return true, nil
+	})
+	return out, err
 }

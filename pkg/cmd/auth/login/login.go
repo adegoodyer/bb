@@ -97,6 +97,7 @@ func NewCmdLogin(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	cmd.Flags().StringVar(&opts.Email, "email", "", "Atlassian account `email` the API token belongs to")
 	cmd.Flags().StringVarP(&opts.GitProtocol, "git-protocol", "p", "", "The protocol to use for git operations: {ssh|https}")
 	cmd.Flags().BoolVar(&opts.InsecureStorage, "insecure-storage", false, "Save authentication credentials in plain text instead of credential store")
+	_ = cmd.RegisterFlagCompletionFunc("git-protocol", cmdutil.FixedCompletion("ssh", "https"))
 	return cmd
 }
 

@@ -39,14 +39,19 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 4. App: **Bitbucket** -> **Next**
 5. Select scopes:
 
-| Scope                         | Needed for                       |
-| ----------------------------- | -------------------------------- |
-| `read:user:bitbucket`         | login (required)                 |
-| `read:workspace:bitbucket`    | login (required)                 |
-| `read:repository:bitbucket`   | `repo` commands, clone, pull     |
-| `write:repository:bitbucket`  | push                             |
-| `read:pullrequest:bitbucket`  | `pr list/view/diff/checks`       |
-| `write:pullrequest:bitbucket` | `pr create/merge/review/comment` |
+   | Scope                         | Needed for                                              |
+   | ----------------------------- | ------------------------------------------------------- |
+   | `read:user:bitbucket`         | login (required)                                        |
+   | `read:workspace:bitbucket`    | login (required)                                        |
+   | `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, git pull         |
+   | `write:repository:bitbucket`  | git push, `repo fork`, deleting branches                |
+   | `admin:repository:bitbucket`  | `repo create`, `repo edit`                              |
+   | `delete:repository:bitbucket` | `repo delete`                                           |
+   | `read:project:bitbucket`      | project picker in `repo create`                         |
+   | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`             |
+   | `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`       |
+
+   - Only add the scopes for what you'll use; a missing scope gives an error naming it
 
 6. **Next** -> **Create** -> copy the token (shown once)
 
@@ -76,10 +81,11 @@ bb auth setup-git
 ### 4. Shell completion (optional)
 
 ```sh
-echo 'eval "$(bb completion bash)"' >> ~/.bashrc
+echo 'eval "$(bb completion -s bash)"' >> ~/.bashrc
 ```
 
 - Also `zsh`, `fish` and `powershell` - see `bb completion --help`
+- Completes commands, flags, flag values, branch names, repositories and open PR numbers
 
 ## Use
 
@@ -96,7 +102,34 @@ bb repo view example/app --web           # open in the browser
 bb repo clone example/app                # uses your git protocol (HTTPS or SSH)
 bb repo clone example/app -- --depth 1   # extra git clone flags after --
 bb repo set-default                      # pick the repo for a clone with several remotes
+bb repo sync                             # fast-forward your local main branch
+
+# Create and manage
+bb repo create example/new --private --project WID
+bb repo create new --private --source . --push    # publish an existing local repo
+bb repo fork example/app --clone
+bb repo edit example/app --description "Ticketing app" --default-branch develop
+bb repo delete example/old
 ```
+
+### Browse
+
+```sh
+bb browse                                # repository home page
+bb browse 123                            # pull request 123
+bb browse src/main.go:42                 # a file, at line 42
+bb browse --actions                      # Pipelines
+bb browse 123 --no-browser               # print the URL instead
+```
+
+### Across repositories
+
+```sh
+bb status                                # your open PRs and review requests in your workspace
+bb status --workspace other --exclude other/legacy
+```
+
+- Review requests are checked in your 20 most recently updated repositories (`-L` to change)
 
 ### Pull requests
 
@@ -170,9 +203,18 @@ bb api -X GET 'repositories/{workspace}/{repo}/pullrequests' -f state=MERGED --j
 - `--paginate` follows every page and joins the results into one array
 - `BB_TOKEN` (+ `BB_EMAIL`) authenticate a single command, e.g. in CI; `BB_TOKEN` alone is sent as an access token
 
+### Configuration
+
+```sh
+bb config list
+bb config set git_protocol ssh
+bb config set pager "less -R"
+```
+
 ## More information
 
 - `bb --help`, `bb <command> --help`
+- `bb help environment`, `bb help formatting`, `bb help exit-codes`
 - [Command reference](docs/commands/bb.md)
 - [Design and roadmap](docs/design.md)
 - [Developing bb](DEVELOPMENT.md)

@@ -14,6 +14,7 @@ import (
 // EnableRepoOverride adds -R/--repo to cmd and its subcommands.
 func EnableRepoOverride(cmd *cobra.Command, f *Factory) {
 	cmd.PersistentFlags().StringP("repo", "R", "", "Select another repository using the `[WORKSPACE/]REPO` format")
+	_ = cmd.RegisterFlagCompletionFunc("repo", CompleteRepos(f))
 	prev := cmd.PersistentPreRunE
 	cmd.PersistentPreRunE = func(c *cobra.Command, args []string) error {
 		if prev != nil {

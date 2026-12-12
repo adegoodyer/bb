@@ -114,9 +114,21 @@ type HTTPError struct {
 	Message    string
 	Detail     string
 	RequestURL *url.URL
+	// MissingScopes is set when a 403 says the token lacks scopes.
+	MissingScopes []string
 }
 
+const tokenURL = "https://id.atlassian.com/manage-profile/security/api-tokens"
+
 func (e *HTTPError) Error() string {
+	if n := len(e.MissingScopes); n > 0 {
+		scopes, noun, pronoun := e.MissingScopes[0], "scope", "it"
+		if n > 1 {
+			scopes = strings.Join(e.MissingScopes[:n-1], ", ") + " and " + e.MissingScopes[n-1]
+			noun, pronoun = "scopes", "them"
+		}
+		return fmt.Sprintf("your API token is missing the %s %s\ncreate a token with %s at %s, then run: bb auth login", scopes, noun, pronoun, tokenURL)
+	}
 	msg := e.Message
 	if msg == "" {
 		msg = http.StatusText(e.StatusCode)
@@ -147,7 +159,30 @@ func HandleHTTPError(res *http.Response) error {
 		default:
 			db, _ := json.Marshal(d)
 			e.Detail = string(db)
+			e.MissingScopes = missingScopes(db)
 		}
 	}
 	return e
+}
+
+// missingScopes reads Bitbucket's {"required": [...], "granted": [...]} 403 detail.
+func missingScopes(detail []byte) []string {
+	var d struct {
+		Required []string `json:"required"`
+		Granted  []string `json:"granted"`
+	}
+	if json.Unmarshal(detail, &d) != nil {
+		return nil
+	}
+	granted := map[string]bool{}
+	for _, g := range d.Granted {
+		granted[g] = true
+	}
+	var missing []string
+	for _, r := range d.Required {
+		if !granted[r] {
+			missing = append(missing, r)
+		}
+	}
+	return missing
 }
