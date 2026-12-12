@@ -96,7 +96,7 @@ func commandList(cmd *cobra.Command, groupID string) string {
 }
 
 func flagUsages(fs *pflag.FlagSet) string {
-	return strings.TrimRight(fs.FlagUsages(), "\n")
+	return strings.TrimRight(cmdutil.FlagUsages(fs), "\n")
 }
 
 func dedent(s string) string {

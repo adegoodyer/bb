@@ -58,7 +58,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.SetHelpFunc(helpFunc(f.IOStreams))
 	cmd.SetUsageFunc(func(c *cobra.Command) error {
 		fmt.Fprintf(c.ErrOrStderr(), "Usage:  %s\n", c.UseLine())
-		if flags := c.LocalFlags().FlagUsages(); flags != "" {
+		if flags := cmdutil.FlagUsages(c.LocalFlags()); flags != "" {
 			fmt.Fprintf(c.ErrOrStderr(), "\nFlags:\n%s", flags)
 		}
 		return nil

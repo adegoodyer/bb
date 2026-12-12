@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/MakeNowJust/heredoc"
+	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/adegoodyer/bb/pkg/iostreams"
 	"github.com/spf13/cobra"
 )
@@ -145,7 +146,7 @@ func reference(root *cobra.Command) string {
 			}
 			if sub.Runnable() {
 				fmt.Fprintf(&b, "## %s\n\n%s\n\n", sub.UseLine(), sub.Short)
-				if flags := strings.TrimRight(sub.NonInheritedFlags().FlagUsages(), "\n"); flags != "" {
+				if flags := strings.TrimRight(cmdutil.FlagUsages(sub.NonInheritedFlags()), "\n"); flags != "" {
 					fmt.Fprintf(&b, "```\n%s\n```\n\n", dedent(flags))
 				}
 			}

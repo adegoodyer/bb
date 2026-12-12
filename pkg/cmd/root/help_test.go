@@ -1,6 +1,7 @@
 package root_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/adegoodyer/bb/pkg/cmd/root"
@@ -119,5 +120,46 @@ LEARN MORE
 `
 	if got := e.Stdout.String(); got != want {
 		t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Flag help keeps gh's layout whatever pflag does: value names, defaults
+// (strings quoted), and no "[=true|false]" on boolean flags.
+func TestFlagHelpLayout(t *testing.T) {
+	e := cmdtest.New(t)
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "pr list --help"); err != nil {
+		t.Fatal(err)
+	}
+	want := `FLAGS
+  -A, --author string     Filter by author: "@me", nickname, display name or {uuid}
+  -B, --base string       Filter by base (destination) branch
+  -d, --draft             Filter by draft state
+  -H, --head string       Filter by head (source) branch
+  -q, --jq expression     Filter JSON output using a jq expression
+      --json fields       Output JSON with the specified fields
+  -L, --limit int         Maximum number of items to fetch (default 30)
+  -S, --search string     Search title and description
+  -s, --state string      Filter by state: {open|closed|merged|all} (default "open")
+  -t, --template string   Format JSON output using a Go template; see "bb help formatting"
+  -w, --web               List pull requests in the web browser
+`
+	got := e.Stdout.String()
+	start := strings.Index(got, "FLAGS\n")
+	end := strings.Index(got, "\nINHERITED FLAGS")
+	if start < 0 || end < 0 || got[start:end] != want {
+		t.Errorf("stdout:\n%s\nwant FLAGS section:\n%s", got, want)
+	}
+}
+
+// Like gh, a `quoted` word in a boolean flag's usage is shown as its value
+// name (pflag 1.1.0 would drop it).
+func TestFlagHelpQuotedName(t *testing.T) {
+	e := cmdtest.New(t)
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "cache delete --help"); err != nil {
+		t.Fatal(err)
+	}
+	want := "      --succeed-on-no-caches --all   Return exit code 0 if no caches found. Must be used in conjunction with --all\n"
+	if got := e.Stdout.String(); !strings.Contains(got, want) {
+		t.Errorf("stdout:\n%s\nwant line:\n%s", got, want)
 	}
 }

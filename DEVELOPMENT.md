@@ -84,6 +84,7 @@ internal/docgen/          # `task docs`
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
 - Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name
+- Flag help comes from `cmdutil.FlagUsages`, not pflag's `FlagUsages`, whose layout changes between releases; `task docs` reformats cobra/doc's flag blocks the same way
 - Mergeability checks carry `type` and `check.kind`, not `key` - stub fixtures must use the real shapes
 - Deliberate differences from gh go in the design doc's command mappings
 
