@@ -7,6 +7,7 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 - Pull requests: list, view, create, check out, diff, review, comment, merge, close, checks, status
 - Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines; secrets, variables and caches
 - Snippets (as `bb gist`): list, view, create, edit, rename, delete, clone
+- Account: SSH and GPG keys, workspaces
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
 - See [what's planned](docs/design.md#scope)
@@ -58,6 +59,12 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
    | `read:snippet:bitbucket`      | `gist list/view/clone`                                  |
    | `write:snippet:bitbucket`     | `gist create/edit/rename`                               |
    | `delete:snippet:bitbucket`    | `gist delete`                                           |
+   | `read:ssh-key:bitbucket`      | `ssh-key list`                                          |
+   | `write:ssh-key:bitbucket`     | `ssh-key add`                                           |
+   | `delete:ssh-key:bitbucket`    | `ssh-key delete`                                        |
+   | `read:gpg-key:bitbucket`      | `gpg-key list`                                          |
+   | `write:gpg-key:bitbucket`     | `gpg-key add`                                           |
+   | `delete:gpg-key:bitbucket`    | `gpg-key delete`                                        |
 
    - Only add the scopes for what you'll use; a missing scope gives an error naming it
 
@@ -175,6 +182,15 @@ bb gist clone kypj
 ```
 
 - `bb snippet` is an alias of `bb gist`; snippets are given by ID, `WORKSPACE/ID` or URL
+
+### Keys and workspaces
+
+```sh
+bb ssh-key add ~/.ssh/id_ed25519.pub --title "Work laptop"
+bb ssh-key list
+gpg --armor --export me@example.com | bb gpg-key add
+bb org list                              # your workspaces (alias: bb workspace list)
+```
 
 ### Across repositories
 

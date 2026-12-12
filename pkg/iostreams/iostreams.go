@@ -66,5 +66,8 @@ func (s *IOStreams) SetStdoutTTY(v bool)    { s.stdoutTTY = v }
 func (s *IOStreams) SetStderrTTY(v bool)    { s.stderrTTY = v }
 func (s *IOStreams) SetColorEnabled(v bool) { s.color = v }
 
+// SetTerminalWidth overrides the detected width (tests).
+func (s *IOStreams) SetTerminalWidth(w int) { s.width = w }
+
 // CanPrompt is true when both stdin and stdout are terminals.
 func (s *IOStreams) CanPrompt() bool { return s.stdinTTY && s.stdoutTTY }

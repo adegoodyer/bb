@@ -32,11 +32,14 @@ $ bb api user
 * [bb exit-codes](bb_exit-codes.md)	 - Exit codes used by bb
 * [bb formatting](bb_formatting.md)	 - Formatting options for JSON data exported from bb
 * [bb gist](bb_gist.md)	 - Manage snippets
+* [bb gpg-key](bb_gpg-key.md)	 - Manage GPG keys
+* [bb org](bb_org.md)	 - Manage workspaces
 * [bb pr](bb_pr.md)	 - Manage pull requests
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
 * [bb run](bb_run.md)	 - View details about pipeline runs
 * [bb secret](bb_secret.md)	 - Manage Bitbucket Pipelines secrets
+* [bb ssh-key](bb_ssh-key.md)	 - Manage SSH keys
 * [bb status](bb_status.md)	 - Print information about relevant pull requests across repositories
 * [bb variable](bb_variable.md)	 - Manage Bitbucket Pipelines variables
 * [bb workflow](bb_workflow.md)	 - View details about the pipelines in bitbucket-pipelines.yml

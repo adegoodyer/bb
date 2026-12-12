@@ -35,6 +35,9 @@ ADDITIONAL COMMANDS
   api:           Make an authenticated Bitbucket API request
   completion:    Generate shell completion scripts
   config:        Manage configuration for bb
+  gpg-key:       Manage GPG keys
+  org:           Manage workspaces
+  ssh-key:       Manage SSH keys
   status:        Print information about relevant pull requests across repositories
 
 HELP TOPICS

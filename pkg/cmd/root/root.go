@@ -12,11 +12,14 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/completion"
 	configcmd "github.com/adegoodyer/bb/pkg/cmd/config"
 	"github.com/adegoodyer/bb/pkg/cmd/gist"
+	"github.com/adegoodyer/bb/pkg/cmd/gpgkey"
 	"github.com/adegoodyer/bb/pkg/cmd/issue"
+	"github.com/adegoodyer/bb/pkg/cmd/org"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
 	"github.com/adegoodyer/bb/pkg/cmd/run"
 	"github.com/adegoodyer/bb/pkg/cmd/secret"
+	"github.com/adegoodyer/bb/pkg/cmd/sshkey"
 	"github.com/adegoodyer/bb/pkg/cmd/status"
 	"github.com/adegoodyer/bb/pkg/cmd/variable"
 	"github.com/adegoodyer/bb/pkg/cmd/version"
@@ -69,11 +72,14 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(cache.NewCmdCache(f))
 	cmd.AddCommand(configcmd.NewCmdConfig(f))
 	cmd.AddCommand(gist.NewCmdGist(f))
+	cmd.AddCommand(gpgkey.NewCmdGPGKey(f))
 	cmd.AddCommand(issue.NewCmdIssue())
+	cmd.AddCommand(org.NewCmdOrg(f))
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
 	cmd.AddCommand(run.NewCmdRun(f))
 	cmd.AddCommand(secret.NewCmdSecret(f))
+	cmd.AddCommand(sshkey.NewCmdSSHKey(f))
 	cmd.AddCommand(status.NewCmdStatus(f))
 	cmd.AddCommand(variable.NewCmdVariable(f))
 	cmd.AddCommand(workflow.NewCmdWorkflow(f))
