@@ -26,21 +26,19 @@ type Options struct {
 	GitClient  *git.Client
 	Prompter   cmdutil.Prompter
 
-	Name          string
-	Description   string
-	Homepage      string
-	Public        bool
-	Private       bool
-	Internal      bool
-	DisableIssues bool
-	DisableWiki   bool
-	Project       string
-	Language      string
-	ForkPolicy    string
-	Clone         bool
-	Source        string
-	Remote        string
-	Push          bool
+	Name        string
+	Description string
+	Homepage    string
+	Public      bool
+	Private     bool
+	Internal    bool
+	Project     string
+	Language    string
+	ForkPolicy  string
+	Clone       bool
+	Source      string
+	Remote      string
+	Push        bool
 }
 
 func NewCmdCreate(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
@@ -108,8 +106,6 @@ func NewCmdCreate(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 	fl.BoolVar(&opts.Public, "public", false, "Make the new repository public")
 	fl.BoolVar(&opts.Private, "private", false, "Make the new repository private")
 	fl.BoolVar(&opts.Internal, "internal", false, "Not supported by Bitbucket")
-	fl.BoolVar(&opts.DisableIssues, "disable-issues", false, "Disable issues in the new repository")
-	fl.BoolVar(&opts.DisableWiki, "disable-wiki", false, "Disable wiki in the new repository")
 	fl.StringVar(&opts.Project, "project", "", "Bitbucket project `key` for the new repository")
 	fl.StringVar(&opts.Language, "language", "", "Primary language of the repository")
 	fl.StringVar(&opts.ForkPolicy, "fork-policy", "", "Fork policy: {allow_forks|no_public_forks|no_forks}")
@@ -151,12 +147,6 @@ func createRun(ctx context.Context, opts *Options) error {
 	}
 	if opts.Project != "" {
 		body["project"] = map[string]any{"key": opts.Project}
-	}
-	if opts.DisableIssues {
-		body["has_issues"] = false
-	}
-	if opts.DisableWiki {
-		body["has_wiki"] = false
 	}
 	if opts.Language != "" {
 		body["language"] = opts.Language

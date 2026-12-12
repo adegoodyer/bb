@@ -9,7 +9,7 @@ Transition from the terminal to the web browser to view and interact with:
 - Pull requests
 - Repository content
 - Repository home page
-- Repository settings, wiki, Pipelines and Downloads
+- Repository settings, Pipelines and Downloads
 
 A path can end in ":<line>" or ":<start>-<end>" to highlight lines. Paths are
 relative to the current directory inside a clone.
@@ -51,7 +51,6 @@ $ bb browse 217 --no-browser
   -r, --releases                 Open repository Downloads
   -R, --repo [WORKSPACE/]REPO    Select another repository using the [WORKSPACE/]REPO format
   -s, --settings                 Open repository settings
-  -w, --wiki                     Open repository wiki
 ```
 
 ### Options inherited from parent commands

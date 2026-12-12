@@ -34,11 +34,11 @@ func TestCreateWithFlags(t *testing.T) {
 	var body map[string]any
 	stubCreate(e, &body)
 
-	if err := run(e, "acme/newrepo", "--private", "-d", "Makes things", "--project", "WID", "--disable-wiki", "--language", "go", "--fork-policy", "no_forks"); err != nil {
+	if err := run(e, "acme/newrepo", "--private", "-d", "Makes things", "--project", "WID", "--language", "go", "--fork-policy", "no_forks"); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]any{"scm": "git", "is_private": true, "description": "Makes things", "project": map[string]any{"key": "WID"},
-		"has_wiki": false, "language": "go", "fork_policy": "no_forks"}
+		"language": "go", "fork_policy": "no_forks"}
 	if !reflect.DeepEqual(body, want) {
 		t.Errorf("POST body = %v", body)
 	}
@@ -76,6 +76,8 @@ func TestCreateFlagErrors(t *testing.T) {
 		{[]string{"acme/newrepo", "--public", "--private"}, "expected exactly one of `--public` or `--private`"},
 		{[]string{"--public"}, "name argument required when not running interactively"},
 		{[]string{"acme/newrepo", "--public", "--push"}, "`--push` requires `--source`"},
+		{[]string{"acme/newrepo", "--public", "--disable-issues"}, "unknown flag: --disable-issues"},
+		{[]string{"acme/newrepo", "--public", "--disable-wiki"}, "unknown flag: --disable-wiki"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {

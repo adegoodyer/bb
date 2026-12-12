@@ -32,12 +32,12 @@ func TestEditFields(t *testing.T) {
 	stubPut(e, &body)
 
 	err := run(e, "acme/widgets", "-d", "New", "-h", "https://widgets.example", "--default-branch", "develop",
-		"--enable-issues", "--enable-wiki=false", "--fork-policy", "no_forks", "--language", "go", "--project", "OPS")
+		"--fork-policy", "no_forks", "--language", "go", "--project", "OPS")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]any{"description": "New", "website": "https://widgets.example", "mainbranch": map[string]any{"name": "develop"},
-		"has_issues": true, "has_wiki": false, "fork_policy": "no_forks", "language": "go", "project": map[string]any{"key": "OPS"}}
+		"fork_policy": "no_forks", "language": "go", "project": map[string]any{"key": "OPS"}}
 	if !reflect.DeepEqual(body, want) {
 		t.Errorf("PUT body = %v", body)
 	}
@@ -66,6 +66,8 @@ func TestEditFlagErrors(t *testing.T) {
 		{[]string{"acme/widgets", "--visibility", "public"}, "use of --visibility flag requires --accept-visibility-change-consequences flag"},
 		{[]string{"acme/widgets", "--visibility", "internal", "--accept-visibility-change-consequences"}, "invalid --visibility value \"internal\"; Bitbucket supports public or private"},
 		{[]string{"acme/widgets"}, "specify properties to edit when not running interactively"},
+		{[]string{"acme/widgets", "--enable-issues"}, "unknown flag: --enable-issues"},
+		{[]string{"acme/widgets", "--enable-wiki"}, "unknown flag: --enable-wiki"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {
@@ -83,7 +85,7 @@ func TestEditInteractive(t *testing.T) {
 	e.GitRepo(t, "origin git@bitbucket.org:acme/widgets.git")
 	e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets"), httpmock.StringResponse(repoJSON))
 	e.Prompter.RegisterMultiSelect("What do you want to edit?", nil,
-		[]string{"Description", "Home Page URL", "Default Branch Name", "Visibility", "Issues", "Wiki", "Fork policy", "Project"},
+		[]string{"Description", "Home Page URL", "Default Branch Name", "Visibility", "Fork policy", "Project"},
 		func(_ string, _, _ []string) ([]int, error) { return []int{0}, nil })
 	e.Prompter.RegisterInput("Description of the repository", func(_, def string) (string, error) {
 		if def != "Old" {

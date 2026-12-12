@@ -15,7 +15,7 @@
 | `run`, `workflow`                                                                                             | Pipelines                                                | v2      |
 | `secret`, `variable`                                                                                          | pipeline variables (secured / plain)                     | v2      |
 | `cache`                                                                                                       | Pipelines caches                                         | v2      |
-| `issue`                                                                                                       | issue tracker                                            | v2      |
+| `issue` | removed by Atlassian (2026-08-20) - hidden command explains | never |
 | `gist`                                                                                                        | Snippets                                                 | v2      |
 | `ssh-key`, `search`, `org` (workspace)                                                                        | partial                                                  | v3      |
 | `release`, `label`, `project`, `codespace`, `discussion`, `attestation`                                       | none                                                     | never   |
@@ -81,7 +81,8 @@
 - `repo create`: only flags you set are sent (Bitbucket defaults otherwise); no gitignore/license/README/template (API can't)
 - `repo fork`: `--workspace` (alias `--org`); `--remote` renames `origin` to `upstream` and makes it the default
 - `repo delete`: type the repo name to confirm; `--yes` when piped
-- `repo edit`: description, website, visibility, default branch, issues, wiki, fork policy, language, project
+- `repo edit`: description, website, visibility, default branch, fork policy, language, project
+- Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page
 - `status`: your PRs across the workspace (one call) + review requests in the N most recently updated repos

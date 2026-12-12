@@ -48,7 +48,6 @@ func TestBrowseNoAPI(t *testing.T) {
 		{[]string{"-b", "develop", "main.go:10-20"}, base + "/src/develop/main.go#lines-10:20"},
 		{[]string{"-b", "develop", "--blame", "main.go"}, base + "/annotate/develop/main.go"},
 		{[]string{"-s"}, base + "/admin"},
-		{[]string{"-w"}, base + "/wiki"},
 		{[]string{"-a"}, base + "/pipelines"},
 		{[]string{"-r"}, base + "/downloads"},
 	}
@@ -123,5 +122,14 @@ func TestBrowseTTYMessage(t *testing.T) {
 	opened(t, e, "12")
 	if got := e.Stderr.String(); got != "Opening bitbucket.org/acme/widgets/pull-requests/12 in your browser.\n" {
 		t.Errorf("stderr = %q", got)
+	}
+}
+
+func TestBrowseWikiRemoved(t *testing.T) {
+	e := setup(t)
+	t.Chdir(t.TempDir())
+	err := cmdtest.RunArgs(root.NewCmdRoot(e.Factory), "browse", "-R", "acme/widgets", "--wiki")
+	if want := "Bitbucket Cloud removed wikis on 20 August 2026"; err == nil || err.Error() != want {
+		t.Errorf("err = %v", err)
 	}
 }

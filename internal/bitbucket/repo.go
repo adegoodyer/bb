@@ -18,8 +18,6 @@ type Repository struct {
 	Name        string    `json:"name"`
 	FullName    string    `json:"full_name"`
 	Description string    `json:"description"`
-	HasIssues   bool      `json:"has_issues"`
-	HasWiki     bool      `json:"has_wiki"`
 	ForkPolicy  string    `json:"fork_policy"`
 	IsPrivate   bool      `json:"is_private"`
 	Language    string    `json:"language"`

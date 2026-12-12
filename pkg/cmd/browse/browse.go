@@ -3,6 +3,7 @@ package browse
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"path"
@@ -55,7 +56,7 @@ func NewCmdBrowse(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 			- Pull requests
 			- Repository content
 			- Repository home page
-			- Repository settings, wiki, Pipelines and Downloads
+			- Repository settings, Pipelines and Downloads
 
 			A path can end in ":<line>" or ":<start>-<end>" to highlight lines. Paths are
 			relative to the current directory inside a clone.
@@ -81,14 +82,17 @@ func NewCmdBrowse(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 			if len(args) > 0 {
 				opts.Selector = args[0]
 			}
+			if opts.Wiki {
+				return errors.New("Bitbucket Cloud removed wikis on 20 August 2026") //nolint:staticcheck // proper noun
+			}
 			sections := 0
-			for _, b := range []bool{opts.Settings, opts.Wiki, opts.Pipelines, opts.Downloads, opts.Project} {
+			for _, b := range []bool{opts.Settings, opts.Pipelines, opts.Downloads, opts.Project} {
 				if b {
 					sections++
 				}
 			}
 			if sections > 1 || (sections == 1 && opts.Selector != "") {
-				return cmdutil.FlagErrorf("arguments and the --settings, --wiki, --actions, --releases and --projects flags can't be combined")
+				return cmdutil.FlagErrorf("arguments and the --settings, --actions, --releases and --projects flags can't be combined")
 			}
 			if opts.Commit != "" && opts.Branch != "" {
 				return cmdutil.FlagErrorf("specify only one of `--branch` or `--commit`")
@@ -108,6 +112,7 @@ func NewCmdBrowse(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command 
 	fl.BoolVarP(&opts.NoBrowser, "no-browser", "n", false, "Print destination URL instead of opening the browser")
 	fl.BoolVarP(&opts.Settings, "settings", "s", false, "Open repository settings")
 	fl.BoolVarP(&opts.Wiki, "wiki", "w", false, "Open repository wiki")
+	_ = fl.MarkHidden("wiki") // kept only to explain that Bitbucket removed wikis
 	fl.BoolVarP(&opts.Pipelines, "actions", "a", false, "Open repository Pipelines")
 	fl.BoolVarP(&opts.Downloads, "releases", "r", false, "Open repository Downloads")
 	fl.BoolVarP(&opts.Project, "projects", "p", false, "Open the repository's project")
@@ -139,8 +144,6 @@ func buildURL(ctx context.Context, opts *Options, repo bbrepo.Repo) (string, err
 	switch {
 	case opts.Settings:
 		return base + "/admin", nil
-	case opts.Wiki:
-		return base + "/wiki", nil
 	case opts.Pipelines:
 		return base + "/pipelines", nil
 	case opts.Downloads:

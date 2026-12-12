@@ -39,8 +39,6 @@ $ bb repo create widgets --private --source . --push
 ```
   -c, --clone                Clone the new repository to the current directory
   -d, --description string   Description of the repository
-      --disable-issues       Disable issues in the new repository
-      --disable-wiki         Disable wiki in the new repository
       --fork-policy string   Fork policy: {allow_forks|no_public_forks|no_forks}
   -h, --homepage URL         Repository home page URL
       --internal             Not supported by Bitbucket

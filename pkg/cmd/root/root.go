@@ -10,6 +10,7 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/browse"
 	"github.com/adegoodyer/bb/pkg/cmd/completion"
 	configcmd "github.com/adegoodyer/bb/pkg/cmd/config"
+	"github.com/adegoodyer/bb/pkg/cmd/issue"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
 	"github.com/adegoodyer/bb/pkg/cmd/status"
@@ -59,6 +60,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(api.NewCmdApi(f, nil))
 	cmd.AddCommand(browse.NewCmdBrowse(f, nil))
 	cmd.AddCommand(configcmd.NewCmdConfig(f))
+	cmd.AddCommand(issue.NewCmdIssue())
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
 	cmd.AddCommand(status.NewCmdStatus(f))

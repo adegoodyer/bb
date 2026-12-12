@@ -12,12 +12,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var fieldLabels = []string{"Description", "Home Page URL", "Default Branch Name", "Visibility", "Issues", "Wiki", "Fork policy", "Project"}
+var fieldLabels = []string{"Description", "Home Page URL", "Default Branch Name", "Visibility", "Fork policy", "Project"}
 
 func NewCmdEdit(f *cmdutil.Factory) *cobra.Command {
 	var (
 		description, homepage, defaultBranch, visibility, forkPolicy, language, project string
-		issues, wiki, accept                                                            bool
+		accept                                                                          bool
 	)
 	cmd := &cobra.Command{
 		Use:   "edit [<repository>]",
@@ -33,7 +33,7 @@ func NewCmdEdit(f *cmdutil.Factory) *cobra.Command {
 		Example: heredoc.Doc(`
 			$ bb repo edit --description "Makes widgets" --homepage https://widgets.example
 			$ bb repo edit acme/widgets --visibility private --accept-visibility-change-consequences
-			$ bb repo edit --enable-issues=false --fork-policy no_public_forks
+			$ bb repo edit --fork-policy no_public_forks
 		`),
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: cmdutil.CompleteRepoArg(f),
@@ -48,8 +48,6 @@ func NewCmdEdit(f *cmdutil.Factory) *cobra.Command {
 			set("description", func() { body["description"] = description })
 			set("homepage", func() { body["website"] = homepage })
 			set("default-branch", func() { body["mainbranch"] = map[string]any{"name": defaultBranch} })
-			set("enable-issues", func() { body["has_issues"] = issues })
-			set("enable-wiki", func() { body["has_wiki"] = wiki })
 			set("fork-policy", func() { body["fork_policy"] = forkPolicy })
 			set("language", func() { body["language"] = language })
 			set("project", func() { body["project"] = map[string]any{"key": project} })
@@ -74,8 +72,6 @@ func NewCmdEdit(f *cmdutil.Factory) *cobra.Command {
 	fl.StringVar(&defaultBranch, "default-branch", "", "Set the default branch `name` for the repository")
 	fl.StringVar(&visibility, "visibility", "", "Change the visibility of the repository to {public,private}")
 	fl.BoolVar(&accept, "accept-visibility-change-consequences", false, "Accept the consequences of changing the repository visibility")
-	fl.BoolVar(&issues, "enable-issues", false, "Enable issues in the repository")
-	fl.BoolVar(&wiki, "enable-wiki", false, "Enable wiki in the repository")
 	fl.StringVar(&forkPolicy, "fork-policy", "", "Fork policy: {allow_forks|no_public_forks|no_forks}")
 	fl.StringVar(&language, "language", "", "Primary language of the repository")
 	fl.StringVar(&project, "project", "", "Move the repository to the project with this `key`")
@@ -128,9 +124,6 @@ func prompt(f *cmdutil.Factory, r *bitbucket.Repository, body map[string]any) er
 	if err != nil {
 		return err
 	}
-	onOff := func(label string, current bool) (bool, error) {
-		return p.Confirm(label, current)
-	}
 	for _, i := range picked {
 		switch fieldLabels[i] {
 		case "Description":
@@ -168,18 +161,6 @@ func prompt(f *cmdutil.Factory, r *bitbucket.Repository, body map[string]any) er
 			if ok {
 				body["is_private"] = opts[j] == "private"
 			}
-		case "Issues":
-			v, err := onOff("Enable issues?", r.HasIssues)
-			if err != nil {
-				return err
-			}
-			body["has_issues"] = v
-		case "Wiki":
-			v, err := onOff("Enable wiki?", r.HasWiki)
-			if err != nil {
-				return err
-			}
-			body["has_wiki"] = v
 		case "Fork policy":
 			opts := []string{"allow_forks", "no_public_forks", "no_forks"}
 			j, err := p.Select("Fork policy", r.ForkPolicy, opts)
