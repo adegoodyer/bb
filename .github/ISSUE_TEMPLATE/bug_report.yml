@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in bb doesn't work as expected
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: bb version
+      description: Output of `bb --version`
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. macOS 16, Ubuntu 26.04, Windows 11 (WSL)
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran and its full output. Remove tokens, emails and private repository names.
+      render: console
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What you expected, and what `gh` does for the equivalent command if relevant
+    validations:
+      required: true

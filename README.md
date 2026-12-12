@@ -60,7 +60,7 @@ Download the archive for your platform from the [latest release](https://github.
 go install github.com/adegoodyer/bb@latest
 ```
 
-- Needs Go 1.27 or later; installs to `$GOBIN` (default `~/go/bin`)
+- Needs Go 1.27.5 or later; installs to `$GOBIN` (default `~/go/bin`)
 
 ### Check the install
 
@@ -206,7 +206,9 @@ Run `bb <command> --help` for subcommands and flags, or see the [command referen
 
 ## Contributing
 
-Bug reports and pull requests are welcome. See [DEVELOPMENT.md](DEVELOPMENT.md) for building, testing and the project layout.
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, and [DEVELOPMENT.md](DEVELOPMENT.md) for building and testing.
+
+To report a security vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
 ## License
 

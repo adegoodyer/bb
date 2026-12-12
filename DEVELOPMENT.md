@@ -7,6 +7,7 @@
 - git (the tests run it)
 - `gh`, to compare behaviour
 - Optional: goreleaser v2, for snapshot release builds
+- Optional: [vhs](https://github.com/charmbracelet/vhs) with ttyd and ffmpeg, to record the demo
 
 ## Tasks
 
@@ -17,6 +18,8 @@
 | `task lint`  | `go vet` + golangci-lint (same pinned version as CI) |
 | `task docs`  | regenerates `docs/commands/` from scratch (removed commands leave no pages) |
 | `task test:live` | live smoke tests against a throwaway repo (see Testing) |
+| `task vuln`  | govulncheck: known vulnerabilities in dependencies and the Go toolchain |
+| `task demo`  | records `docs/demo/demo.gif` from `docs/demo/demo.tape` |
 
 - Run locally: `task build && ./bb ...`
 - On `PATH` (needed for completion and for running bb inside other repos): `go install .` -> `~/go/bin/bb`
@@ -98,12 +101,17 @@ task test && task lint && task docs
 ```
 
 - Commit regenerated `docs/commands/` with the change that caused it
+- Start commit subjects with `Add`, `Fix` or `Bump` where they fit: release notes group commits by these words, and by mentions of docs, README or ADR
 
 ## CI and releases
 
 - CI (`.github/workflows/ci.yml`): vet, `go test -race`, golangci-lint on pushes to `master` and on PRs
+- govulncheck (`.github/workflows/govulncheck.yml`): on pushes, PRs and weekly, since new advisories appear without code changes
+  - A finding in the standard library means bumping the `go` line in `go.mod`, which release builds use
+- Dependabot (`.github/dependabot.yml`): weekly grouped PRs for Go modules and GitHub Actions
 - Release: push a `v*` tag -> goreleaser builds linux/darwin/windows binaries into a GitHub release
   - Commit and merge first, then tag the merged commit
   - Never move or recreate a pushed tag: Go's module proxy and checksum database keep the first version they see; release a new patch version instead
+- Release notes: generated from commit subjects since the previous tag, grouped in `.goreleaser.yaml`
 - Local release dry run: `goreleaser release --snapshot --clean --skip=publish` (output in `dist/`)
 - `go install github.com/adegoodyer/bb@<version>` builds report the module version; local builds report `dev`
