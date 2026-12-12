@@ -3,8 +3,11 @@ package fork
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/adegoodyer/bb/internal/bbrepo"
@@ -125,7 +128,8 @@ func forkRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	fork, err := bitbucket.NewClient(httpClient).ForkRepository(ctx, source.Workspace, source.Name, body)
+	client := bitbucket.NewClient(httpClient)
+	fork, err := client.ForkRepository(ctx, source.Workspace, source.Name, body)
 	if err != nil {
 		return err
 	}
@@ -178,6 +182,9 @@ func forkRun(ctx context.Context, opts *Options) error {
 	if !opts.Clone {
 		return nil
 	}
+	if err := waitForFork(ctx, client, forkRepo); err != nil {
+		return err
+	}
 	dir, err := g.Clone(ctx, forkRepo.CloneURL(protocol), "", opts.GitArgs)
 	if err != nil {
 		return err
@@ -192,4 +199,32 @@ func forkRun(ctx context.Context, opts *Options) error {
 		fmt.Fprintf(errOut, "%s Cloned fork\n", cs.SuccessIcon())
 	}
 	return nil
+}
+
+// ReadyDelay is the wait between checks that a new fork is ready; tests set it to 0.
+var ReadyDelay = 2 * time.Second
+
+const readyAttempts = 15
+
+// waitForFork waits for Bitbucket to finish creating a fork in the background,
+// which it reports as "Repository currently not available".
+func waitForFork(ctx context.Context, client *bitbucket.Client, repo bbrepo.Repo) error {
+	for i := 0; i < readyAttempts; i++ {
+		_, err := client.GetRepository(ctx, repo.Workspace, repo.Name)
+		var httpErr *bitbucket.HTTPError
+		if err == nil {
+			return nil
+		}
+		if !errors.As(err, &httpErr) || !strings.Contains(httpErr.Message, "currently not available") {
+			return err
+		}
+		if i < readyAttempts-1 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(ReadyDelay):
+			}
+		}
+	}
+	return fmt.Errorf("fork %s was created but isn't ready to clone yet; try: bb repo clone %s", repo.FullName(), repo.FullName())
 }

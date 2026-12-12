@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/adegoodyer/bb/pkg/cmd/pr/prtest"
+	"github.com/adegoodyer/bb/pkg/cmd/repo/fork"
 	"github.com/adegoodyer/bb/pkg/cmd/root"
 	"github.com/adegoodyer/bb/pkg/cmdtest"
 	"github.com/adegoodyer/bb/pkg/httpmock"
@@ -96,6 +97,10 @@ func TestForkRemoteName(t *testing.T) {
 	}
 }
 
+func init() { fork.ReadyDelay = 0 }
+
+const notReady = `{"type":"error","error":{"message":"Repository currently not available."}}`
+
 func TestForkClone(t *testing.T) {
 	e := setup(t)
 	remotes := t.TempDir()
@@ -108,6 +113,9 @@ func TestForkClone(t *testing.T) {
 	cmdtest.Git(t, remotes, "config", "--global", "url.file://"+remotes+"/.insteadOf", "https://bitbucket.org/")
 	t.Chdir(t.TempDir())
 	e.HTTP.Register(httpmock.REST("POST", "repositories/acme/widgets/forks"), httpmock.StringResponse(forkJSON("monalisa", "widgets")))
+	// Bitbucket creates forks in the background: the first check finds it not ready.
+	e.HTTP.Register(httpmock.REST("GET", "repositories/monalisa/widgets"), httpmock.StatusStringResponse(403, notReady))
+	e.HTTP.Register(httpmock.REST("GET", "repositories/monalisa/widgets"), httpmock.StringResponse(forkJSON("monalisa", "widgets")))
 
 	if err := run(e, "acme/widgets", "--clone"); err != nil {
 		t.Fatalf("%v\n%s", err, e.Stderr.String())
@@ -142,4 +150,18 @@ func TestForkPrompts(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestForkCloneGivesUpWhenNeverReady(t *testing.T) {
+	e := setup(t)
+	t.Chdir(t.TempDir())
+	e.HTTP.Register(httpmock.REST("POST", "repositories/acme/widgets/forks"), httpmock.StringResponse(forkJSON("monalisa", "widgets")))
+	for i := 0; i < 15; i++ {
+		e.HTTP.Register(httpmock.REST("GET", "repositories/monalisa/widgets"), httpmock.StatusStringResponse(403, notReady))
+	}
+	err := run(e, "acme/widgets", "--clone")
+	want := "fork monalisa/widgets was created but isn't ready to clone yet; try: bb repo clone monalisa/widgets"
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v\nwant %s", err, want)
+	}
 }
