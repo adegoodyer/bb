@@ -126,18 +126,21 @@ func TestLive(t *testing.T) {
 	e := setup(t)
 	stamp := time.Now().UTC().Format("20060102-150405")
 
+	// Everything else needs a working login, so stop here without one.
+	if !t.Run("auth", func(t *testing.T) {
+		if out := e.ok(t, "auth", "status"); !strings.Contains(out, "(BB_TOKEN)") {
+			t.Errorf("auth status:\n%s", out)
+		}
+	}) {
+		t.Fatal("login failed; skipping the remaining steps")
+	}
+
 	t.Run("close leftovers from earlier runs", func(t *testing.T) {
 		out := e.ok(t, "pr", "list", "-R", e.repo, "--state", "open", "--json", "number,headRefName",
 			"--jq", `.[] | select(.headRefName | startswith("bb-live-")) | .number`)
 		for _, n := range strings.Fields(out) {
 			e.ok(t, "pr", "close", n, "-R", e.repo, "--comment", "Closed by bb live tests (left over from an earlier run)")
 			t.Logf("closed leftover PR #%s", n)
-		}
-	})
-
-	t.Run("auth", func(t *testing.T) {
-		if out := e.ok(t, "auth", "status"); !strings.Contains(out, "(BB_TOKEN)") {
-			t.Errorf("auth status:\n%s", out)
 		}
 	})
 
@@ -227,6 +230,9 @@ func TestLive(t *testing.T) {
 	})
 
 	t.Run("pipelines", func(t *testing.T) {
+		if r := e.bb(t, "workflow", "list"); r.code != 0 && strings.Contains(r.stderr, "no bitbucket-pipelines.yml") {
+			t.Skip("no bitbucket-pipelines.yml in the repo")
+		}
 		if out := e.ok(t, "workflow", "list"); !strings.Contains(out, "custom: slow") {
 			t.Skipf("no custom pipeline named slow in bitbucket-pipelines.yml:\n%s", out)
 		}
@@ -296,6 +302,9 @@ func TestLive(t *testing.T) {
 	})
 
 	t.Run("downloads", func(t *testing.T) {
+		if r := e.bb(t, "downloads", "list"); r.code != 0 && strings.Contains(r.stderr, "HTTP 402") {
+			t.Skip("Downloads isn't available on this workspace's plan")
+		}
 		for _, name := range strings.Fields(e.bb(t, "downloads", "list", "--json", "name", "--jq", ".[].name").stdout) {
 			if strings.HasPrefix(name, "bb-live-") {
 				e.bb(t, "downloads", "delete", name, "--yes")

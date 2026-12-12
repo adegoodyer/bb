@@ -72,11 +72,32 @@ internal/docgen/          # `task docs`
   - `httpmock.QueryMatcher(...)` - match query values; `""` asserts a parameter is absent
 - No live API in unit tests or CI
 - Live smoke tests: `test/live/` behind `//go:build live`, run with `task test:live`
-  - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`; skips otherwise
+  - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`, from the environment or `~/.config/bb-live/env` (`BB_LIVE_ENV` to move it); skips otherwise
+  - Token scopes: `read:user`, `read:workspace`, `read:repository`, `write:repository`, `admin:repository`, `read:pullrequest`, `write:pullrequest`, `read:pipeline`, `write:pipeline`, `admin:pipeline`, `read:ssh-key`, `write:ssh-key`, `delete:ssh-key` (all `:bitbucket`)
+  - Use a test account with no access to work workspaces: the token can change anything that account can reach
   - Uses env vars, so the stored login is untouched; config and git config are temporary
   - Touches only that repo: `bb-live-` branches, PRs (no default reviewers), downloads and deploy keys, `BB_LIVE_` variables, a restored description
   - Cleans up leftovers from earlier runs first
   - Merges are skipped (PR closed instead) when the repo's merge checks block them
+
+### Live verification
+
+Last `task test:live` results; update after each run that changes the picture.
+
+| Area | Status | Run |
+| ---- | ------ | --- |
+| Auth from `BB_TOKEN`, HTTPS clone through the credential helper | verified | 2026-12-12, free workspace |
+| PRs: create, comment, edit, review, ready, diff, checks, status, list, close | verified | 2026-12-12, free workspace |
+| `pr merge` (squash, delete branch) | verified | 2026-12-12, free workspace |
+| Merge blocked by repo checks (messages) | verified | 2026-12-12, paid workspace |
+| Variables and secrets (set, update, get, list, delete) | verified | 2026-12-12, free workspace |
+| Pipelines: `workflow list/run/view`, `run view/list/cancel/watch/rerun` | verified | 2026-12-12, paid workspace |
+| `cache list`, `repo edit`, `search repos` | verified | 2026-12-12, free workspace |
+| `repo deploy-key add/list/delete` | verified | 2026-12-12, free workspace |
+| `downloads` | not verified: free plans return 402; listing works on a paid plan, field names unconfirmed | - |
+| `gist`, `ssh-key`, `gpg-key`, `repo create/fork/delete/rename`, interactive prompts | not verified | - |
+
+- Pipelines skip without `bitbucket-pipelines.yml` (a `custom: slow` pipeline that sleeps); downloads skip on 402
 
 ### Gotchas
 

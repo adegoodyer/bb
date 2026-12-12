@@ -21,9 +21,13 @@ tasks:
       - go test ./...
 
   test:live:
-    desc: Run live tests against BB_LIVE_REPO (needs BB_TOKEN and BB_EMAIL)
+    desc: Run live tests against BB_LIVE_REPO (credentials from the environment or ~/.config/bb-live/env)
     cmds:
-      - go test -tags live -count=1 -v ./test/live/
+      - |
+        # Saved live-test credentials; anything already in the environment wins.
+        f="${BB_LIVE_ENV:-$HOME/.config/bb-live/env}"
+        if [ -z "$BB_TOKEN" ] && [ -f "$f" ]; then set -a; . "$f"; set +a; fi
+        go test -tags live -count=1 -v ./test/live/
 
   lint:
     desc: Run go vet and golangci-lint
