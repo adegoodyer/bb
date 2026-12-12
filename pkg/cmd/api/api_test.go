@@ -3,6 +3,7 @@ package api_test
 import (
 	"encoding/json"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -304,4 +305,44 @@ func TestSilent(t *testing.T) {
 	if got := e.Stdout.String(); got != "" {
 		t.Errorf("stdout = %q", got)
 	}
+}
+
+func host(h string) httpmock.Matcher {
+	return func(req *http.Request) bool { return req.URL.Host == h }
+}
+
+// Credentials go only to Bitbucket: not to a host Bitbucket redirects to
+// (download storage, for example) or to an absolute URL elsewhere.
+func TestCredentialsStayOnBitbucket(t *testing.T) {
+	t.Run("redirect to another host", func(t *testing.T) {
+		e := loggedIn(t)
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/downloads/app.zip"), func(req *http.Request) (*http.Response, error) {
+			res, _ := httpmock.StatusStringResponse(302, "")(req)
+			res.Header.Set("Location", "https://files.example.com/app.zip?signature=abc")
+			return res, nil
+		})
+		e.HTTP.Register(host("files.example.com"), httpmock.StringResponse("zip bytes"))
+		if err := run(t, e, "api repositories/acme/widgets/downloads/app.zip"); err != nil {
+			t.Fatal(err)
+		}
+		if got := e.HTTP.Requests[0].Header.Get("Authorization"); got == "" {
+			t.Error("request to api.bitbucket.org had no credentials")
+		}
+		if got := e.HTTP.Requests[1].Header.Get("Authorization"); got != "" {
+			t.Errorf("credentials sent to %s: %q", e.HTTP.Requests[1].URL.Host, got)
+		}
+		if e.Stdout.String() != "zip bytes" {
+			t.Errorf("stdout = %q", e.Stdout.String())
+		}
+	})
+	t.Run("absolute URL on another host", func(t *testing.T) {
+		e := loggedIn(t)
+		e.HTTP.Register(host("example.com"), httpmock.StringResponse("{}"))
+		if err := run(t, e, "api https://example.com/thing"); err != nil {
+			t.Fatal(err)
+		}
+		if got := e.HTTP.Requests[0].Header.Get("Authorization"); got != "" {
+			t.Errorf("credentials sent to example.com: %q", got)
+		}
+	})
 }

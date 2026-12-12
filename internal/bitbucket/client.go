@@ -14,8 +14,10 @@ import (
 
 const DefaultBaseURL = "https://api.bitbucket.org/2.0/"
 
-// AuthTransport adds credentials and a User-Agent to every request.
-// Basic auth when Email is set (API token), Bearer otherwise (access token).
+// AuthTransport adds a User-Agent to every request, and credentials to those
+// for Bitbucket's own hosts - never to a host Bitbucket redirects to, such as
+// download storage. Basic auth when Email is set (API token), Bearer otherwise
+// (access token).
 type AuthTransport struct {
 	Base      http.RoundTripper
 	Email     string
@@ -28,7 +30,7 @@ func (t *AuthTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if t.UserAgent != "" {
 		req.Header.Set("User-Agent", t.UserAgent)
 	}
-	if t.Token != "" && req.Header.Get("Authorization") == "" {
+	if t.Token != "" && req.Header.Get("Authorization") == "" && credentialHost(req.URL) {
 		if t.Email != "" {
 			req.SetBasicAuth(t.Email, t.Token)
 		} else {
@@ -40,6 +42,19 @@ func (t *AuthTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		base = http.DefaultTransport
 	}
 	return base.RoundTrip(req)
+}
+
+// credentialHost reports whether u is a Bitbucket host that may receive the
+// user's credentials: HTTPS to api.bitbucket.org or bitbucket.org only.
+func credentialHost(u *url.URL) bool {
+	if u.Scheme != "https" {
+		return false
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "api.bitbucket.org", "bitbucket.org":
+		return true
+	}
+	return false
 }
 
 type Client struct {
