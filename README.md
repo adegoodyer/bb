@@ -11,24 +11,9 @@
 
 `bb` brings pull requests, pipelines, repositories and more to your terminal. It copies GitHub CLI's commands, flags, output and `--json` field names wherever Bitbucket has an equivalent, so `gh` habits and scripts carry over.
 
-```console
-$ bb pr list
+![bb showing pull request status, a pull request, its checks, pipeline runs and JSON output](docs/demo/demo.gif)
 
-Showing 2 of 5 open pull requests in example/app
-
-ID   TITLE          BRANCH     CREATED AT
-#12  Fix the thing  fix-thing  about 2 days ago
-#11  Add widgets    widgets    about 2 days ago
-
-$ bb pr checks 12
-Some checks were not successful
-0 cancelled, 1 failing, 2 successful, 0 skipped, and 0 pending checks
-
-   NAME    DESCRIPTION  ELAPSED  URL
-X  build   Tests fail   1m2s     https://bitbucket.org/example/app/pipelines/results/41
-✓  deploy               48s      https://bitbucket.org/example/app/pipelines/results/40
-✓  lint                 5s       https://bitbucket.org/example/app/pipelines/results/39
-```
+<sub>Recorded with made-up example data.</sub>
 
 > [!NOTE]
 > bb is pre-1.0, so details may still change between minor releases. It supports Bitbucket Cloud (bitbucket.org) only, not Bitbucket Data Center or Server.

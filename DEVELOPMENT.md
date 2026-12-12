@@ -7,7 +7,7 @@
 - git (the tests run it)
 - `gh`, to compare behaviour
 - Optional: goreleaser v2, for snapshot release builds
-- Optional: [vhs](https://github.com/charmbracelet/vhs) with ttyd and ffmpeg, to record the demo
+- Optional: Docker, to record the demo GIF
 
 ## Tasks
 
@@ -19,7 +19,7 @@
 | `task docs`  | regenerates `docs/commands/` from scratch (removed commands leave no pages) |
 | `task test:live` | live smoke tests against a throwaway repo (see Testing) |
 | `task vuln`  | govulncheck: known vulnerabilities in dependencies and the Go toolchain |
-| `task demo`  | records `docs/demo/demo.gif` from `docs/demo/demo.tape` |
+| `task demo`  | records `docs/demo/demo.gif` with made-up data (see [docs/demo](docs/demo/README.md)) |
 
 - Run locally: `task build && ./bb ...`
 - On `PATH` (needed for completion and for running bb inside other repos): `go install .` -> `~/go/bin/bb`

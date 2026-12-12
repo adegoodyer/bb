@@ -38,11 +38,19 @@ tasks:
       - go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   demo:
-    desc: Record docs/demo/demo.gif with vhs (needs BB_DEMO_REPO and BB_DEMO_PR)
-    requires:
-      vars: [BB_DEMO_REPO, BB_DEMO_PR]
+    desc: Record docs/demo/demo.gif with made-up data (needs Docker)
+    vars:
+      BIN:
+        sh: mktemp -d
     cmds:
-      - vhs docs/demo/demo.tape
+      - CGO_ENABLED=0 go build -o {{.BIN}}/bb .
+      - CGO_ENABLED=0 go build -o {{.BIN}}/fakeapi ./docs/demo/fakeapi
+      - >-
+        docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp
+        --add-host api.bitbucket.org:127.0.0.1
+        -v "$PWD:/vhs" -v "{{.BIN}}:/demo-bin:ro"
+        ghcr.io/charmbracelet/vhs:v2.0.0 docs/demo/demo.tape
+      - rm -rf {{.BIN}}
 
   docs:
     desc: Generate command reference in docs/commands
