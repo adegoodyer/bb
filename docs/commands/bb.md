@@ -25,5 +25,6 @@ $ bb api user
 * [bb api](bb_api.md)	 - Make an authenticated Bitbucket API request
 * [bb auth](bb_auth.md)	 - Authenticate bb with Bitbucket
 * [bb completion](bb_completion.md)	 - Generate shell completion scripts
+* [bb pr](bb_pr.md)	 - Manage pull requests
 * [bb repo](bb_repo.md)	 - Manage repositories
 

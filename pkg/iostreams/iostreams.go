@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"os/exec"
 
 	"github.com/cli/go-gh/v2/pkg/term"
 )
@@ -20,6 +21,10 @@ type IOStreams struct {
 	color     bool
 	width     int
 	theme     string
+
+	pagerCmd     string
+	pagerProcess *exec.Cmd
+	originalOut  io.Writer
 }
 
 func System() *IOStreams {

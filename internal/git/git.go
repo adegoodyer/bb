@@ -24,6 +24,8 @@ type Remote struct {
 	Name     string
 	FetchURL string
 	PushURL  string
+	// RawURL is remote.<name>.url before url.<base>.insteadOf rewriting.
+	RawURL string
 	// Resolved is the remote.<name>.bb-resolved value ("base" when set as default).
 	Resolved string
 }
@@ -101,6 +103,17 @@ func (c *Client) Remotes(ctx context.Context) ([]Remote, error) {
 			r.FetchURL = fields[1]
 		case "(push)":
 			r.PushURL = fields[1]
+		}
+	}
+	raw, _ := c.output(ctx, "config", "--get-regexp", `^remote\..*\.url$`)
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+		key, val, ok := strings.Cut(line, " ")
+		if !ok {
+			continue
+		}
+		name := strings.TrimSuffix(strings.TrimPrefix(key, "remote."), ".url")
+		if r, ok := byName[name]; ok {
+			r.RawURL = val
 		}
 	}
 	resolved, _ := c.output(ctx, "config", "--get-regexp", `^remote\..*\.bb-resolved$`)
@@ -192,4 +205,71 @@ func (c *Client) ReplaceGlobalConfig(ctx context.Context, key, value string) err
 func (c *Client) AddGlobalConfig(ctx context.Context, key, value string) error {
 	_, err := c.output(ctx, "config", "--global", "--add", key, value)
 	return err
+}
+
+// Run runs a git command with stdio attached (progress and messages go to the user).
+func (c *Client) Run(ctx context.Context, args ...string) error { return c.run(ctx, args...) }
+
+// Output runs a git command and returns its trimmed stdout.
+func (c *Client) Output(ctx context.Context, args ...string) (string, error) {
+	out, err := c.output(ctx, args...)
+	return strings.TrimSpace(out), err
+}
+
+// HasLocalBranch reports whether refs/heads/<name> exists.
+func (c *Client) HasLocalBranch(ctx context.Context, name string) bool {
+	_, err := c.output(ctx, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
+	return err == nil
+}
+
+func (c *Client) SetConfig(ctx context.Context, key, value string) error {
+	_, err := c.output(ctx, "config", key, value)
+	return err
+}
+
+func (c *Client) GetConfig(ctx context.Context, key string) string {
+	out, _ := c.output(ctx, "config", "--get", key)
+	return strings.TrimSpace(out)
+}
+
+// Commit is a subject and body from git log.
+type Commit struct {
+	Subject string
+	Body    string
+}
+
+// Commits lists commits in rangeSpec (e.g. "origin/main..HEAD"), oldest first.
+func (c *Client) Commits(ctx context.Context, rangeSpec string) ([]Commit, error) {
+	out, err := c.output(ctx, "log", "--reverse", "--pretty=format:%s%x1f%b%x1e", rangeSpec)
+	if err != nil {
+		return nil, err
+	}
+	var commits []Commit
+	for _, rec := range strings.Split(out, "\x1e") {
+		rec = strings.TrimLeft(rec, "\n")
+		if rec == "" {
+			continue
+		}
+		subject, body, _ := strings.Cut(rec, "\x1f")
+		commits = append(commits, Commit{Subject: subject, Body: strings.TrimSpace(body)})
+	}
+	return commits, nil
+}
+
+// Upstream returns the branch's tracking ref as "remote/branch", or "".
+func (c *Client) Upstream(ctx context.Context, branch string) string {
+	out, err := c.output(ctx, "rev-parse", "--abbrev-ref", "--symbolic-full-name", branch+"@{upstream}")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
+// RevParse resolves a ref to a commit hash, or "" if it doesn't exist.
+func (c *Client) RevParse(ctx context.Context, ref string) string {
+	out, err := c.output(ctx, "rev-parse", "--verify", "--quiet", ref)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
 }

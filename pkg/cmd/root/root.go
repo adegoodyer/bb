@@ -3,9 +3,11 @@ package root
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/adegoodyer/bb/pkg/cmd/api"
 	"github.com/adegoodyer/bb/pkg/cmd/auth"
+	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
 	"github.com/adegoodyer/bb/pkg/cmd/version"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
@@ -24,12 +26,13 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 		SilenceUsage:  true,
 		Version:       f.Version,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-			if !cmdutil.IsAuthCheckEnabled(cmd) {
-				return nil
-			}
 			cfg, err := f.Config()
 			if err != nil {
 				return err
+			}
+			f.IOStreams.SetPager(pagerCommand(cfg.Get("pager")))
+			if !cmdutil.IsAuthCheckEnabled(cmd) {
+				return nil
 			}
 			return cmdutil.CheckAuth(cfg)
 		},
@@ -50,6 +53,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.AddGroup(&cobra.Group{ID: "core", Title: "CORE COMMANDS"})
 	cmd.AddCommand(api.NewCmdApi(f, nil))
+	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
 	authCmd := auth.NewCmdAuth(f)
 	cmdutil.DisableAuthCheck(authCmd)
@@ -69,4 +73,15 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 		}
 	}
 	return cmd
+}
+
+// pagerCommand picks BB_PAGER, then the pager config key, then PAGER.
+func pagerCommand(configured string) string {
+	if p, ok := os.LookupEnv("BB_PAGER"); ok {
+		return p
+	}
+	if configured != "" {
+		return configured
+	}
+	return os.Getenv("PAGER")
 }

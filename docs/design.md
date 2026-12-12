@@ -62,6 +62,15 @@
   - `@me` -> `/user`
   - nickname, display name or `{account-uuid}`, matched against workspace members
   - more than one match -> error listing the candidates
+- `pr list`: `--state closed` includes merged (as gh); `all` lists every state explicitly (Bitbucket defaults to open only); `-S` searches title and description
+- `pr view`: piped output drops gh's labels/assignees/projects/milestone/auto-merge lines; no commit count
+- `pr create`
+  - Pushes an unpushed branch to the base repo's remote (asks when several remotes could take it); `--head` skips pushing
+  - Interactive: title, body (editor or skip), then Submit / Submit as draft / Continue in browser / Cancel - no "Add metadata" step
+  - `--dry-run` doesn't push (gh may)
+  - Default reviewers added by bb (the API doesn't), author excluded
+- `pr checkout`: fork PRs fetched from the fork URL with `branch.<name>.remote` set for `git pull`; a fork branch named like the base repo's main branch becomes `<workspace>-<branch>`
+- Pager (`BB_PAGER` > `pager` config > `PAGER`) for `pr view` and `pr diff` in a terminal
 - `repo create`
   - `--project KEY`; if omitted, the workspace default (prompts in a terminal)
   - `--public` / `--private` -> `is_private`; `--internal` errors

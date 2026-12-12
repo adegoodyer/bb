@@ -4,9 +4,10 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 
 - Same commands, flags and output as `gh` where Bitbucket has an equivalent, so `gh` habits and scripts carry over
 - Repositories: list, view, clone, set the default for a directory
+- Pull requests: list, view, create, check out, diff
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
-- Pull requests next; see [what's planned](docs/design.md#scope)
+- Merging, reviewing and commenting next; see [what's planned](docs/design.md#scope)
 - Bitbucket Cloud (bitbucket.org) only - not Bitbucket Data Center/Server
 
 ## Install
@@ -49,16 +50,17 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 
 6. **Next** -> **Create** -> copy the token (shown once)
 
-### 2. Log in
+### 2. Auth and Config
 
 ```sh
 bb auth login
+bb auth status
+bb api user
 ```
 
 - Choose HTTPS or SSH for git, then enter your Atlassian account email and paste the token
   - The email must be the one you log in to Atlassian with
 - With more than one workspace, pick a default - used when a command doesn't name one
-- Check it worked: `bb auth status`
 - Token expired -> create a new one and run `bb auth login` again
 
 ### 3. Git over HTTPS (if you chose HTTPS)
@@ -83,9 +85,22 @@ echo 'eval "$(bb completion bash)"' >> ~/.bashrc
 
 ```sh
 bb repo list
-bb repo view acme/widgets
-bb repo clone acme/widgets
-cd widgets && bb repo view
+bb repo view example/app
+bb repo view example/app --web
+
+bb repo clone example/app
+cd app && bb repo view
+
+bb pr list
+bb pr list --author @me
+bb pr list --state merged -L 5
+bb pr create --fill
+bb pr checkout 123
+bb pr view <number>
+bb pr view <number> --comments
+bb pr diff <number>
+bb pr diff <number> --name-only
+
 bb api 'repositories/{workspace}/{repo}/refs/branches' --paginate --jq '.[].name'
 ```
 

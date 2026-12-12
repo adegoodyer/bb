@@ -44,7 +44,7 @@ func (b *BrowserStub) Browse(url string) error {
 // New returns a non-TTY environment with no stored login. BB_* env vars are cleared.
 func New(t *testing.T) *Env {
 	t.Helper()
-	for _, k := range []string{"BB_TOKEN", "BB_EMAIL", "BB_REPO", "BB_WORKSPACE", "BB_CONFIG_DIR", "BB_BROWSER", "NO_COLOR"} {
+	for _, k := range []string{"BB_TOKEN", "BB_EMAIL", "BB_REPO", "BB_WORKSPACE", "BB_CONFIG_DIR", "BB_BROWSER", "BB_PAGER", "PAGER", "BB_EDITOR", "GIT_EDITOR", "VISUAL", "EDITOR", "NO_COLOR"} {
 		t.Setenv(k, "")
 	}
 	isolateGit(t)
@@ -103,6 +103,12 @@ func (e *Env) Login(t *testing.T, user, email, token string) {
 	if _, err := cfg.Login(user, email, token, "https", false); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// RunArgs executes cmd with exact arguments (for values containing spaces).
+func RunArgs(cmd *cobra.Command, args ...string) error {
+	cmd.SetArgs(args)
+	return cmd.Execute()
 }
 
 // Run executes cmd with a shell-like argument string (split on spaces).

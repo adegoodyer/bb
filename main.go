@@ -37,7 +37,13 @@ func run() int {
 	}
 	var authErr *cmdutil.AuthError
 	var flagErr *cmdutil.FlagError
+	var noResults cmdutil.NoResultsError
 	switch {
+	case errors.As(err, &noResults):
+		if f.IOStreams.IsStdoutTTY() {
+			fmt.Fprintln(stderr, noResults.Error())
+		}
+		return exitOK
 	case errors.Is(err, cmdutil.ErrSilent):
 		return exitError
 	case errors.Is(err, cmdutil.ErrCancel), errors.Is(err, terminal.InterruptErr):

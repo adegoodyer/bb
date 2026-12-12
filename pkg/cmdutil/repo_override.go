@@ -94,15 +94,13 @@ func BitbucketRemotes(ctx context.Context, client *git.Client) ([]BitbucketRemot
 	}
 	var out []BitbucketRemote
 	for _, r := range all {
-		u, err := bbrepo.ParseURL(r.FetchURL)
-		if err != nil {
-			continue
+		// The stored URL wins; the rewritten one covers insteadOf shorthands.
+		for _, candidate := range []string{r.RawURL, r.FetchURL} {
+			if repo, ok := repoFromURL(candidate); ok {
+				out = append(out, BitbucketRemote{Remote: r, Repo: repo})
+				break
+			}
 		}
-		repo, err := bbrepo.FromURL(u)
-		if err != nil {
-			continue
-		}
-		out = append(out, BitbucketRemote{Remote: r, Repo: repo})
 	}
 	return out, nil
 }
@@ -144,4 +142,16 @@ func SetDefaultRepo(ctx context.Context, client *git.Client, remotes []Bitbucket
 		return fmt.Errorf("%s does not correspond to any git remotes", repo.FullName())
 	}
 	return nil
+}
+
+func repoFromURL(raw string) (bbrepo.Repo, bool) {
+	if raw == "" {
+		return bbrepo.Repo{}, false
+	}
+	u, err := bbrepo.ParseURL(raw)
+	if err != nil {
+		return bbrepo.Repo{}, false
+	}
+	repo, err := bbrepo.FromURL(u)
+	return repo, err == nil
 }

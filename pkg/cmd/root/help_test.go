@@ -19,6 +19,7 @@ USAGE
 
 CORE COMMANDS
   auth:          Authenticate bb with Bitbucket
+  pr:            Manage pull requests
   repo:          Manage repositories
 
 ADDITIONAL COMMANDS

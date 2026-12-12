@@ -40,3 +40,10 @@ func MutuallyExclusive(message string, conditions ...bool) error {
 	}
 	return nil
 }
+
+// NoResultsError means a listing found nothing. As in gh it exits 0, and the
+// message is printed to stderr only when stdout is a terminal.
+type NoResultsError struct{ message string }
+
+func NewNoResultsError(message string) NoResultsError { return NoResultsError{message: message} }
+func (e NoResultsError) Error() string                { return e.message }
