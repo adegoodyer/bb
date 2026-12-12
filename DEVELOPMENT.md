@@ -74,6 +74,9 @@ internal/docgen/          # `task docs`
 - Live smoke tests: `test/live/` behind `//go:build live`, run with `task test:live`
   - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`, from the environment or `~/.config/bb-live/env` (`BB_LIVE_ENV` to move it); skips otherwise
   - Token scopes: `read:user`, `read:workspace`, `read:repository`, `write:repository`, `admin:repository`, `read:pullrequest`, `write:pullrequest`, `read:pipeline`, `write:pipeline`, `admin:pipeline`, `read:ssh-key`, `write:ssh-key`, `delete:ssh-key` (all `:bitbucket`)
+  - `BB_LIVE_ACCOUNT=1` adds steps beyond the repo: scratch repos and a fork in its workspace, snippets, SSH and GPG keys on the account
+    - Extra scopes: `delete:repository`, `read:snippet`, `write:snippet`, `delete:snippet`, `read:gpg-key`, `write:gpg-key`, `delete:gpg-key`
+    - Only for a test account: everything is named `bb-live-...` and cleaned up, but the steps act account-wide
   - Use a test account with no access to work workspaces: the token can change anything that account can reach
   - Uses env vars, so the stored login is untouched; config and git config are temporary
   - Touches only that repo: `bb-live-` branches, PRs (no default reviewers), downloads and deploy keys, `BB_LIVE_` variables, a restored description
@@ -94,10 +97,13 @@ Last `task test:live` results; update after each run that changes the picture.
 | Pipelines: `workflow list/run/view`, `run view/list/cancel/watch/rerun` | verified | 2026-12-12, paid workspace |
 | `cache list`, `repo edit`, `search repos` | verified | 2026-12-12, free workspace |
 | `repo deploy-key add/list/delete` | verified | 2026-12-12, free workspace |
-| `downloads` | not verified: free plans return 402; listing works on a paid plan, field names unconfirmed | - |
-| `gist`, `ssh-key`, `gpg-key`, `repo create/fork/delete/rename`, interactive prompts | not verified | - |
+| `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-12, free workspace |
+| `ssh-key add/list/delete` | verified | 2026-12-12, free workspace |
+| `gpg-key add/list/delete` | verified | 2026-12-12, free workspace |
+| `downloads`, `gist` | not verified: free plans return 402; Downloads listing works on a paid plan, field names unconfirmed | - |
+| Interactive prompts | not verified (manual only) | - |
 
-- Pipelines skip without `bitbucket-pipelines.yml` (a `custom: slow` pipeline that sleeps); downloads skip on 402
+- Pipelines skip without `bitbucket-pipelines.yml` (a `custom: slow` pipeline that sleeps); downloads and snippets skip on 402
 
 ### Gotchas
 

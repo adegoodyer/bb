@@ -102,7 +102,7 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:     "add [<key-file>]",
 		Short:   "Add a GPG key to your Bitbucket account",
-		Long:    "Add an ASCII-armored GPG public key, read from the file or from standard input when the file is \"-\" or omitted.",
+		Long:    "Add an ASCII-armored GPG public key, read from the file or from standard input when the file is \"-\" or omitted.\n\nBitbucket only accepts a key that includes an email address on your account.",
 		Example: "$ gpg --armor --export mona@example.com | bb gpg-key add\n$ bb gpg-key add key.asc",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

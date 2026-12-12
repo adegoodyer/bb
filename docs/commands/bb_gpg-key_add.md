@@ -6,6 +6,8 @@ Add a GPG key to your Bitbucket account
 
 Add an ASCII-armored GPG public key, read from the file or from standard input when the file is "-" or omitted.
 
+Bitbucket only accepts a key that includes an email address on your account.
+
 ```
 bb gpg-key add [<key-file>] [flags]
 ```

@@ -369,4 +369,166 @@ func TestLive(t *testing.T) {
 	t.Run("search", func(t *testing.T) {
 		e.ok(t, "search", "repos", strings.Split(e.repo, "/")[1], "-L", "5")
 	})
+
+	// The steps below reach beyond BB_LIVE_REPO: other repos in its workspace,
+	// snippets, and the account's SSH and GPG keys. Only for a test account.
+	if os.Getenv("BB_LIVE_ACCOUNT") != "1" {
+		t.Log("set BB_LIVE_ACCOUNT=1 to also test repos, snippets and keys across the test account")
+		return
+	}
+	ws := strings.Split(e.repo, "/")[0]
+	accountSteps(t, e, ws, stamp)
+}
+
+// accountSteps creates and removes throwaway repos, snippets and keys, all
+// named with a bb-live- prefix so leftovers from failed runs can be found.
+func accountSteps(t *testing.T, e *env, ws, stamp string) {
+	t.Run("repo create, edit, rename, delete", func(t *testing.T) {
+		for _, name := range strings.Fields(e.bb(t, "repo", "list", ws, "-L", "100", "--json", "name", "--jq", ".[].name").stdout) {
+			if strings.HasPrefix(name, "bb-live-test-scratch-") || strings.HasPrefix(name, "bb-live-test-fork-") {
+				e.bb(t, "repo", "delete", ws+"/"+name, "--yes")
+				t.Logf("deleted leftover repo %s", name)
+			}
+		}
+		name := ws + "/bb-live-test-scratch-" + stamp
+		renamed := name + "-renamed"
+		t.Cleanup(func() {
+			e.bb(t, "repo", "delete", name, "--yes")
+			e.bb(t, "repo", "delete", renamed, "--yes")
+		})
+		e.ok(t, "repo", "create", name, "--private", "--description", "bb live test scratch "+stamp)
+		e.ok(t, "repo", "edit", name, "--description", "edited "+stamp)
+		if got := strings.TrimSpace(e.ok(t, "repo", "view", name, "--json", "description", "--jq", ".description")); got != "edited "+stamp {
+			t.Errorf("description = %q", got)
+		}
+		e.ok(t, "repo", "rename", "bb-live-test-scratch-"+stamp+"-renamed", "-R", name, "--yes")
+		e.ok(t, "repo", "view", renamed, "--json", "name")
+		e.ok(t, "repo", "delete", renamed, "--yes")
+		if r := e.bb(t, "repo", "view", renamed, "--json", "name"); r.code == 0 {
+			t.Errorf("repo still exists after delete: %s", r)
+		}
+	})
+
+	t.Run("repo fork", func(t *testing.T) {
+		fork := "bb-live-test-fork-" + stamp
+		t.Cleanup(func() { e.bb(t, "repo", "delete", ws+"/"+fork, "--yes") })
+		e.ok(t, "repo", "fork", e.repo, "--workspace", ws, "--fork-name", fork, "--clone=false", "--remote=false")
+		// Bitbucket finishes forks in the background ("Repository currently not available").
+		ready := false
+		for i := 0; i < 15 && !ready; i++ {
+			if r := e.bb(t, "repo", "view", ws+"/"+fork, "--json", "name"); r.code == 0 {
+				ready = true
+			} else {
+				time.Sleep(2 * time.Second)
+			}
+		}
+		if !ready {
+			t.Fatal("fork not available after 30s")
+		}
+		e.ok(t, "repo", "delete", ws+"/"+fork, "--yes")
+	})
+
+	t.Run("snippets", func(t *testing.T) {
+		for _, line := range strings.Split(e.bb(t, "gist", "list", "-L", "100").stdout, "\n") {
+			if f := strings.Split(line, "\t"); len(f) > 1 && strings.HasPrefix(f[1], "bb-live-") {
+				e.bb(t, "gist", "delete", f[0], "--yes")
+				t.Logf("deleted leftover snippet %s", f[0])
+			}
+		}
+		dir := t.TempDir()
+		for name, content := range map[string]string{"a.txt": "first\n", "b.txt": "second\n"} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		title := "bb-live-" + stamp
+		created := e.bb(t, "gist", "create", filepath.Join(dir, "a.txt"), "--desc", title)
+		if created.code != 0 && strings.Contains(created.stderr, "HTTP 402") {
+			t.Skip("Snippets aren't available on this workspace's plan")
+		}
+		if created.code != 0 {
+			t.Fatalf("gist create: %s", created)
+		}
+		url := strings.TrimSpace(created.stdout)
+		t.Cleanup(func() { e.bb(t, "gist", "delete", url, "--yes") })
+		if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "a.txt"); got != "first\n" {
+			t.Errorf("a.txt = %q", got)
+		}
+		e.ok(t, "gist", "edit", url, "--add", filepath.Join(dir, "b.txt"))
+		e.ok(t, "gist", "rename", url, "a.txt", "renamed.txt")
+		if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "renamed.txt"); got != "first\n" {
+			t.Errorf("renamed.txt = %q", got)
+		}
+		// Checks that list responses include each snippet's files.
+		for _, line := range strings.Split(e.ok(t, "gist", "list", "-L", "100"), "\n") {
+			if f := strings.Split(line, "\t"); len(f) > 2 && f[1] == title && f[2] != "2 files" {
+				t.Errorf("gist list shows %s files, want 2", f[2])
+			}
+		}
+		clone := filepath.Join(t.TempDir(), "snippet")
+		e.ok(t, "gist", "clone", url, clone)
+		if _, err := os.Stat(filepath.Join(clone, "b.txt")); err != nil {
+			t.Errorf("cloned snippet: %v", err)
+		}
+		e.ok(t, "gist", "delete", url, "--yes")
+	})
+
+	t.Run("ssh keys", func(t *testing.T) {
+		for _, line := range strings.Split(e.bb(t, "ssh-key", "list").stdout, "\n") {
+			if f := strings.Split(line, "\t"); len(f) > 1 && strings.HasPrefix(f[0], "bb-live-") {
+				e.bb(t, "ssh-key", "delete", f[1], "--yes")
+				t.Logf("deleted leftover SSH key %s", f[0])
+			}
+		}
+		keyFile := filepath.Join(t.TempDir(), "id")
+		if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bb-live-"+stamp, "-f", keyFile).CombinedOutput(); err != nil {
+			t.Skipf("ssh-keygen: %v: %s", err, out)
+		}
+		e.ok(t, "ssh-key", "add", keyFile+".pub")
+		id := ""
+		for _, line := range strings.Split(e.ok(t, "ssh-key", "list"), "\n") {
+			if f := strings.Split(line, "\t"); len(f) > 1 && f[0] == "bb-live-"+stamp {
+				id = f[1]
+			}
+		}
+		if id == "" {
+			t.Fatal("added SSH key not listed")
+		}
+		e.ok(t, "ssh-key", "delete", id, "--yes")
+	})
+
+	t.Run("gpg keys", func(t *testing.T) {
+		home := t.TempDir()
+		gpg := func(args ...string) (string, error) {
+			cmd := exec.Command("gpg", append([]string{"--homedir", home, "--batch"}, args...)...)
+			out, err := cmd.CombinedOutput()
+			return string(out), err
+		}
+		// Bitbucket only accepts a key with an email address on the account.
+		uid := "bb-live-" + stamp + " <" + os.Getenv("BB_EMAIL") + ">"
+		if out, err := gpg("--passphrase", "", "--quick-gen-key", uid, "ed25519", "sign", "1d"); err != nil {
+			t.Skipf("gpg: %v: %s", err, out)
+		}
+		armored, err := gpg("--armor", "--export", uid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		colons, _ := gpg("--with-colons", "--list-keys", uid)
+		fpr := ""
+		for _, line := range strings.Split(colons, "\n") {
+			if f := strings.Split(line, ":"); len(f) > 9 && f[0] == "fpr" && fpr == "" {
+				fpr = f[9]
+			}
+		}
+		keyFile := filepath.Join(t.TempDir(), "key.asc")
+		if err := os.WriteFile(keyFile, []byte(armored), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { e.bb(t, "gpg-key", "delete", fpr, "--yes") })
+		e.ok(t, "gpg-key", "add", keyFile)
+		if out := strings.ToUpper(e.ok(t, "gpg-key", "list")); !strings.Contains(out, strings.ToUpper(fpr[len(fpr)-8:])) {
+			t.Errorf("added GPG key %s not listed:\n%s", fpr, out)
+		}
+		e.ok(t, "gpg-key", "delete", fpr, "--yes")
+	})
 }
