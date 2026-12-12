@@ -112,6 +112,20 @@ bb cache delete go-mod                   # every version of that cache
 - Secrets are secured pipeline variables: they can be set but never read back
 - Repository level by default; `--workspace` for workspace variables, `--env` for a deployment environment
 
+## Downloads
+
+```sh
+bb downloads upload dist/app_linux.tar.gz dist/app_darwin.tar.gz
+bb downloads upload dist/app_linux.tar.gz --clobber   # replace a file of the same name
+bb downloads list
+bb downloads get app_linux.tar.gz                    # into the current directory
+bb downloads get -p "*.tar.gz" -D dist               # by glob pattern, into dist/
+bb downloads get notes.txt -O -                      # to standard output
+bb downloads delete app_old.zip
+```
+
+- A flat list of files per repository: no tags, notes or drafts, so gh's `release` commands don't apply
+
 ## Snippets
 
 ```sh

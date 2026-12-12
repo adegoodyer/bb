@@ -24,6 +24,7 @@
 - **Pipelines:** list, view, watch, rerun and cancel runs; run custom pipelines with variables; read step logs
 - **Secrets, variables and caches:** at repository, workspace and deployment-environment level, including `.env` files
 - **Repositories:** list, view, create, clone, fork, sync, edit, rename and delete; deploy keys; a default repository per directory
+- **Downloads:** upload, list, get and delete files in a repository's Downloads, such as release builds
 - **Snippets** (as `bb gist`): create, view, edit, rename, clone and delete
 - **Search:** code, repositories and pull requests across a workspace
 - **Account:** SSH keys, GPG keys and workspaces
@@ -77,8 +78,8 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 | ----------------------------- | ---------------------------------------------------------------- |
 | `read:user:bitbucket`         | login (required)                                                 |
 | `read:workspace:bitbucket`    | login (required)                                                 |
-| `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, git pull                  |
-| `write:repository:bitbucket`  | git push, `repo fork`, deleting branches                         |
+| `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, `downloads list/get`, git pull |
+| `write:repository:bitbucket`  | git push, `repo fork`, `downloads upload/delete`, deleting branches  |
 | `admin:repository:bitbucket`  | `repo create/edit/rename`, `repo deploy-key`                     |
 | `delete:repository:bitbucket` | `repo delete`                                                    |
 | `read:project:bitbucket`      | project picker in `repo create`                                  |
@@ -169,6 +170,7 @@ See [more examples by area](docs/usage.md).
 | `bb browse`                | Open a repository, file, branch or PR in the browser           |
 | `bb status`                | Your open PRs and review requests across a workspace           |
 | `bb ssh-key`, `bb gpg-key` | Manage your SSH and GPG keys                                   |
+| `bb downloads`             | Upload, list, get and delete files in a repository's Downloads |
 | `bb org`                   | List workspaces (alias `workspace`)                            |
 | `bb api`                   | Make an authenticated Bitbucket API request                    |
 | `bb config`                | Get and set configuration                                      |

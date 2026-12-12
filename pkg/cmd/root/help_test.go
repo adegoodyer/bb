@@ -36,6 +36,7 @@ ADDITIONAL COMMANDS
   api:           Make an authenticated Bitbucket API request
   completion:    Generate shell completion scripts
   config:        Manage configuration for bb
+  downloads:     Manage files in a repository's Downloads
   gpg-key:       Manage GPG keys
   org:           Manage workspaces
   search:        Search for repositories, pull requests, and code

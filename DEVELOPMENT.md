@@ -74,7 +74,7 @@ internal/docgen/          # `task docs`
 - Live smoke tests: `test/live/` behind `//go:build live`, run with `task test:live`
   - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`; skips otherwise
   - Uses env vars, so the stored login is untouched; config and git config are temporary
-  - Touches only that repo: `bb-live-` branches and PRs (no default reviewers), `BB_LIVE_` variables, a restored description
+  - Touches only that repo: `bb-live-` branches, PRs (no default reviewers), downloads and deploy keys, `BB_LIVE_` variables, a restored description
   - Cleans up leftovers from earlier runs first
   - Merges are skipped (PR closed instead) when the repo's merge checks block them
 

@@ -295,6 +295,59 @@ func TestLive(t *testing.T) {
 		}
 	})
 
+	t.Run("downloads", func(t *testing.T) {
+		for _, name := range strings.Fields(e.bb(t, "downloads", "list", "--json", "name", "--jq", ".[].name").stdout) {
+			if strings.HasPrefix(name, "bb-live-") {
+				e.bb(t, "downloads", "delete", name, "--yes")
+				t.Logf("deleted leftover download %s", name)
+			}
+		}
+		name := "bb-live-" + stamp + ".txt"
+		content := "bb live download " + stamp + "\n"
+		file := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { e.bb(t, "downloads", "delete", name, "--yes") })
+
+		e.ok(t, "downloads", "upload", file)
+		if r := e.bb(t, "downloads", "upload", file); r.code == 0 || !strings.Contains(r.stderr, "already exists") {
+			t.Errorf("second upload without --clobber should fail: %s", r)
+		}
+		e.ok(t, "downloads", "upload", file, "--clobber")
+
+		// Bitbucket doesn't document these fields; check each is filled.
+		info := e.ok(t, "downloads", "list", "--json", "name,size,uploadedBy,createdAt,url",
+			"--jq", `.[] | select(.name == "`+name+`") | [.size, .uploadedBy, .createdAt, .url] | @tsv`)
+		fields := strings.Split(strings.TrimSpace(info), "\t")
+		if len(fields) != 4 || fields[0] != fmt.Sprint(len(content)) || fields[1] == "" || strings.HasPrefix(fields[2], "0001") || fields[3] == "" {
+			t.Errorf("download fields (size, uploadedBy, createdAt, url) = %q", info)
+		}
+		if got := e.ok(t, "downloads", "get", name, "-O", "-"); got != content {
+			t.Errorf("downloaded %q, want %q", got, content)
+		}
+		e.ok(t, "downloads", "delete", name, "--yes")
+	})
+
+	t.Run("deploy keys", func(t *testing.T) {
+		for _, line := range strings.Split(strings.TrimSpace(e.bb(t, "repo", "deploy-key", "list", "--json", "id,title", "--jq", `.[] | "\(.id) \(.title)"`).stdout), "\n") {
+			if id, title, ok := strings.Cut(line, " "); ok && strings.HasPrefix(title, "bb-live-") {
+				e.bb(t, "repo", "deploy-key", "delete", id)
+				t.Logf("deleted leftover deploy key %s", title)
+			}
+		}
+		keyFile := filepath.Join(t.TempDir(), "deploy")
+		if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "bb-live-"+stamp, "-f", keyFile).CombinedOutput(); err != nil {
+			t.Skipf("ssh-keygen: %v: %s", err, out)
+		}
+		e.ok(t, "repo", "deploy-key", "add", keyFile+".pub")
+		id := strings.TrimSpace(e.ok(t, "repo", "deploy-key", "list", "--json", "id,title", "--jq", `.[] | select(.title == "bb-live-`+stamp+`") | .id`))
+		if id == "" {
+			t.Fatal("added deploy key not listed")
+		}
+		e.ok(t, "repo", "deploy-key", "delete", id)
+	})
+
 	t.Run("repo edit round trip", func(t *testing.T) {
 		original := strings.TrimSpace(e.ok(t, "repo", "view", e.repo, "--json", "description", "--jq", ".description"))
 		t.Cleanup(func() { e.bb(t, "repo", "edit", e.repo, "--description", original) })

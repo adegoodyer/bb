@@ -28,6 +28,7 @@ $ bb api user
 * [bb cache](bb_cache.md)	 - Manage Bitbucket Pipelines caches
 * [bb completion](bb_completion.md)	 - Generate shell completion scripts
 * [bb config](bb_config.md)	 - Manage configuration for bb
+* [bb downloads](bb_downloads.md)	 - Manage files in a repository's Downloads
 * [bb environment](bb_environment.md)	 - Environment variables that can be used with bb
 * [bb exit-codes](bb_exit-codes.md)	 - Exit codes used by bb
 * [bb formatting](bb_formatting.md)	 - Formatting options for JSON data exported from bb

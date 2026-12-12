@@ -98,6 +98,10 @@
 - Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410 - see [ADR 0005](adr/0005-removed-issues-and-wikis.md)
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page
+- `downloads` (alias `download`): Bitbucket-only, for the repository's Downloads; not mapped to gh's `release` because Downloads has no tags, notes or drafts
+  - `upload` refuses to replace a file of the same name without `--clobber` (Bitbucket replaces silently)
+  - `get` follows gh's `release download` flags: `-p`, `-D`, `-O`, `--clobber`, `--skip-existing`; picker in a terminal
+  - Files are fetched through Bitbucket's redirect to file storage; credentials are only ever sent to api.bitbucket.org and bitbucket.org
 - `status`: your PRs across the workspace (one call) + review requests in the N most recently updated repos
 - Missing token scopes: 403s name the missing scopes and how to fix them
 - Completion: `completion -s <shell>` (else `$SHELL`); values for fixed choices, local branches, repos (one page) and open PRs, 2s timeout

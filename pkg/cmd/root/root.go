@@ -11,6 +11,7 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/cache"
 	"github.com/adegoodyer/bb/pkg/cmd/completion"
 	configcmd "github.com/adegoodyer/bb/pkg/cmd/config"
+	"github.com/adegoodyer/bb/pkg/cmd/downloads"
 	"github.com/adegoodyer/bb/pkg/cmd/gist"
 	"github.com/adegoodyer/bb/pkg/cmd/gpgkey"
 	"github.com/adegoodyer/bb/pkg/cmd/issue"
@@ -72,6 +73,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(browse.NewCmdBrowse(f, nil))
 	cmd.AddCommand(cache.NewCmdCache(f))
 	cmd.AddCommand(configcmd.NewCmdConfig(f))
+	cmd.AddCommand(downloads.NewCmdDownloads(f))
 	cmd.AddCommand(gist.NewCmdGist(f))
 	cmd.AddCommand(gpgkey.NewCmdGPGKey(f))
 	cmd.AddCommand(issue.NewCmdIssue())

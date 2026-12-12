@@ -140,7 +140,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 				tp.AddField(displayID(c.UUID))
 				tp.AddField(c.Name, tableprinter.WithColor(ios.ColorScheme().Bold))
 				tp.AddField(c.Path)
-				tp.AddField(humanSize(c.FileSizeBytes))
+				tp.AddField(cmdutil.HumanSize(c.FileSizeBytes))
 				if isTTY {
 					tp.AddField(text.RelativeTimeAgo(now, c.CreatedOn), tableprinter.WithColor(ios.ColorScheme().Muted))
 				} else {
@@ -258,17 +258,4 @@ func deleteCaches(ctx context.Context, client *bitbucket.Client, repo bbrepo.Rep
 		return 0, fmt.Errorf("could not find a cache matching %q in %s", arg, repo.FullName())
 	}
 	return byName, client.DeleteCachesByName(ctx, repo.Workspace, repo.Name, arg)
-}
-
-// humanSize formats bytes as gh does: B, KiB, MiB, GiB with two decimals.
-func humanSize(n int64) string {
-	switch {
-	case n < 1024:
-		return fmt.Sprintf("%d B", n)
-	case n < 1024*1024:
-		return fmt.Sprintf("%.2f KiB", float64(n)/1024)
-	case n < 1024*1024*1024:
-		return fmt.Sprintf("%.2f MiB", float64(n)/(1024*1024))
-	}
-	return fmt.Sprintf("%.2f GiB", float64(n)/(1024*1024*1024))
 }
