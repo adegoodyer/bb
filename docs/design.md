@@ -54,9 +54,17 @@
   - `--merge` -> `merge_commit`, `--squash` -> `squash`, `--rebase` -> `rebase_fast_forward`
   - `--strategy <bitbucket-name>` for `fast_forward`, `squash_fast_forward`, `rebase_merge`
   - `--delete-branch` -> `close_source_branch`
-  - `--auto` only if Bitbucket's API supports auto-merge (check before implementing)
-  - No flag, in a terminal -> prompt offering only the strategies the repo allows
-- `pr review`: `--approve`, `--request-changes`, `--comment`
+  - Only strategies in the destination branch's `merge_strategies` are allowed
+  - No flag, in a terminal -> prompt with the branch's strategies, its default preselected; piped -> error (as gh)
+  - Blocking `mergeability/checks` stop the merge; a 202 is polled via task-status
+  - Merge queues: the merge endpoint queues automatically; `--disable-auto` removes from the queue
+  - `--auto` errors: the API has no auto-merge outside merge queues; `--admin`, `--author-email` dropped
+- `pr close`: decline; `-d` deletes the remote branch (not for forks) and the local one
+- `pr reopen`: errors with how to recreate - Bitbucket can't reopen declined PRs
+- `pr review`: `--approve`, `--request-changes`, `--comment`; a body is posted as a comment (approvals have no text); extra `--undo` withdraws yours
+- `pr ready`: sets `draft`; `--undo` back to draft
+- `pr checks`: commit statuses; exit 1 if any failed, 8 if pending (as gh); `--json` always exits 0; no `--required`
+- `pr status`: current branch (skipped with `-R`/`BB_REPO`), created by you, review requested; 10 per section
 - `pr create`: default reviewers added unless `--no-default-reviewers`
 - People in flags (`--reviewer`, `--author`)
   - `@me` -> `/user`

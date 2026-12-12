@@ -4,10 +4,10 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 
 - Same commands, flags and output as `gh` where Bitbucket has an equivalent, so `gh` habits and scripts carry over
 - Repositories: list, view, clone, set the default for a directory
-- Pull requests: list, view, create, check out, diff
+- Pull requests: list, view, create, check out, diff, review, comment, merge, close, checks, status
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
-- Merging, reviewing and commenting next; see [what's planned](docs/design.md#scope)
+- See [what's planned](docs/design.md#scope)
 - Bitbucket Cloud (bitbucket.org) only - not Bitbucket Data Center/Server
 
 ## Install
@@ -119,6 +119,20 @@ bb pr diff 123 --exclude '*.lock'
 # Work on
 bb pr checkout 123
 bb pr checkout 123 --branch review-123
+
+# Review
+bb pr status                             # current branch, yours, and ones waiting for your review
+bb pr checks 123
+bb pr checks 123 --watch
+bb pr review 123 --approve
+bb pr review 123 --request-changes --body "Please add tests"
+bb pr comment 123 --body "Looks good"
+
+# Finish
+bb pr ready 123                          # out of draft
+bb pr merge 123 --squash --delete-branch
+bb pr close 123 --comment "Superseded by #124"
+bb pr edit 123 --add-reviewer "Mona Lisa" --base develop
 
 # Create
 bb pr create --fill                      # title and description from your commits

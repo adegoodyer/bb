@@ -16,10 +16,11 @@ import (
 
 // Exit codes match gh.
 const (
-	exitOK     = 0
-	exitError  = 1
-	exitCancel = 2
-	exitAuth   = 4
+	exitOK      = 0
+	exitError   = 1
+	exitCancel  = 2
+	exitAuth    = 4
+	exitPending = 8
 )
 
 func main() {
@@ -46,6 +47,8 @@ func run() int {
 		return exitOK
 	case errors.Is(err, cmdutil.ErrSilent):
 		return exitError
+	case errors.Is(err, cmdutil.ErrPending):
+		return exitPending
 	case errors.Is(err, cmdutil.ErrCancel), errors.Is(err, terminal.InterruptErr):
 		return exitCancel
 	case errors.As(err, &authErr):

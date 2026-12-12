@@ -43,6 +43,7 @@ type PullRequest struct {
 	Description       string        `json:"description"`
 	State             string        `json:"state"`
 	Draft             bool          `json:"draft"`
+	Queued            bool          `json:"queued"`
 	CreatedOn         time.Time     `json:"created_on"`
 	UpdatedOn         time.Time     `json:"updated_on"`
 	CloseSourceBranch bool          `json:"close_source_branch"`
@@ -211,7 +212,12 @@ func (c *Client) Diffstat(ctx context.Context, workspace, slug string, id int) (
 }
 
 type Comment struct {
-	ID        int       `json:"id"`
+	ID    int `json:"id"`
+	Links struct {
+		HTML struct {
+			Href string `json:"href"`
+		} `json:"html"`
+	} `json:"links"`
 	CreatedOn time.Time `json:"created_on"`
 	User      Account   `json:"user"`
 	Deleted   bool      `json:"deleted"`
@@ -257,10 +263,13 @@ func (c *Client) Comments(ctx context.Context, workspace, slug string, id int) (
 }
 
 type CommitStatus struct {
-	State string `json:"state"` // SUCCESSFUL, FAILED, INPROGRESS, STOPPED
-	Key   string `json:"key"`
-	Name  string `json:"name"`
-	URL   string `json:"url"`
+	State       string    `json:"state"` // SUCCESSFUL, FAILED, INPROGRESS, STOPPED
+	Key         string    `json:"key"`
+	Name        string    `json:"name"`
+	URL         string    `json:"url"`
+	Description string    `json:"description"`
+	CreatedOn   time.Time `json:"created_on"`
+	UpdatedOn   time.Time `json:"updated_on"`
 }
 
 func (c *Client) PullRequestStatuses(ctx context.Context, workspace, slug string, id int) ([]CommitStatus, error) {

@@ -187,7 +187,7 @@ func printTTY(opts *Options, repo bbrepo.Repo, pr *bitbucket.PullRequest, ds *bi
 		cs.Muted(text.RelativeTimeAgo(opts.Now(), pr.CreatedOn)))
 
 	stats := fmt.Sprintf("%s %s", cs.Green(fmt.Sprintf("+%d", ds.Additions)), cs.Red(fmt.Sprintf("-%d", ds.Deletions)))
-	if checks := checksSummary(cs, statuses); checks != "" {
+	if checks := shared.ChecksSummary(cs, statuses); checks != "" {
 		stats += " • " + checks
 	}
 	fmt.Fprintln(out, stats)
@@ -219,29 +219,6 @@ func stateLabel(cs *iostreams.ColorScheme, pr *bitbucket.PullRequest) string {
 		return cs.Magenta("Merged")
 	}
 	return cs.Red("Closed")
-}
-
-// checksSummary matches gh: "× 1/3 checks failing", "- Checks pending", "✓ Checks passing".
-func checksSummary(cs *iostreams.ColorScheme, statuses []bitbucket.CommitStatus) string {
-	if len(statuses) == 0 {
-		return ""
-	}
-	failed, pending := 0, 0
-	for _, s := range statuses {
-		switch s.State {
-		case "FAILED", "STOPPED":
-			failed++
-		case "INPROGRESS":
-			pending++
-		}
-	}
-	switch {
-	case failed > 0:
-		return cs.Red(fmt.Sprintf("× %d/%d checks failing", failed, len(statuses)))
-	case pending > 0:
-		return cs.Yellow("- Checks pending")
-	}
-	return cs.Green("✓ Checks passing")
 }
 
 func printCommentsRaw(opts *Options, comments []bitbucket.Comment) {

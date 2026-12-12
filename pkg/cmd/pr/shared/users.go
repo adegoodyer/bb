@@ -45,3 +45,5 @@ func ResolveUser(ctx context.Context, client *bitbucket.Client, workspace, who s
 	return bitbucket.Account{}, fmt.Errorf("%q matches more than one member of %s; use one of these {uuid} values:\n%s",
 		who, workspace, strings.Join(list, "\n"))
 }
+
+func itoa(i int) string { return fmt.Sprint(i) }

@@ -3,6 +3,8 @@ package cmdutil
 import (
 	"errors"
 	"fmt"
+
+	"github.com/spf13/cobra"
 )
 
 // ErrSilent exits 1 without printing anything further.
@@ -47,3 +49,16 @@ type NoResultsError struct{ message string }
 
 func NewNoResultsError(message string) NoResultsError { return NoResultsError{message: message} }
 func (e NoResultsError) Error() string                { return e.message }
+
+// ErrPending exits 8, as gh does when checks are still running.
+var ErrPending = errors.New("checks pending")
+
+// ExactArgs is cobra.ExactArgs with gh's FlagError message for a missing argument.
+func ExactArgs(n int, missing string) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) < n {
+			return FlagErrorf("%s", missing)
+		}
+		return cobra.ExactArgs(n)(cmd, args)
+	}
+}
