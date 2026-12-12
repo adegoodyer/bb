@@ -1,0 +1,24 @@
+// Package auth is `bb auth`.
+package auth
+
+import (
+	"github.com/adegoodyer/bb/pkg/cmd/auth/login"
+	"github.com/adegoodyer/bb/pkg/cmd/auth/logout"
+	"github.com/adegoodyer/bb/pkg/cmd/auth/status"
+	"github.com/adegoodyer/bb/pkg/cmd/auth/token"
+	"github.com/adegoodyer/bb/pkg/cmdutil"
+	"github.com/spf13/cobra"
+)
+
+func NewCmdAuth(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "auth <command>",
+		Short:   "Authenticate bb with Bitbucket",
+		GroupID: "core",
+	}
+	cmd.AddCommand(login.NewCmdLogin(f, nil))
+	cmd.AddCommand(logout.NewCmdLogout(f))
+	cmd.AddCommand(status.NewCmdStatus(f, nil))
+	cmd.AddCommand(token.NewCmdToken(f))
+	return cmd
+}

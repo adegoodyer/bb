@@ -1,0 +1,23 @@
+version: 2
+
+builds:
+  - main: .
+    binary: bb
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X github.com/adegoodyer/bb/internal/build.Version={{.Version}} -X github.com/adegoodyer/bb/internal/build.Date={{ time "2006-01-02" }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github-native
