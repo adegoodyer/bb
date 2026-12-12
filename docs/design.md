@@ -87,6 +87,7 @@
 - `workflow`: the pipelines in `bitbucket-pipelines.yml`; `run` triggers custom pipelines only, prompting for declared variables; no `enable`/`disable` (only a repo-wide switch exists)
 - `secret`/`variable`: one store (pipeline variables) split by `secured`; levels repo / `--workspace` (alias `--org`) / `--env`; no UPDATED column (not recorded); `secret set` secures an existing plain variable, `variable set` refuses an existing secret (can't un-secure)
 - `cache`: no ACCESSED column or `--sort last_accessed_at` (not recorded); delete by key removes every version
+- `gist` (alias `snippet`): Bitbucket Snippets in your default workspace (`--workspace` to change); messages keep gh's "gist" wording; `rename` deletes and re-adds in one request (no rename API); private by default, as gh's secret gists
 - Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page

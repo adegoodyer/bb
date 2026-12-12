@@ -31,6 +31,7 @@ $ bb api user
 * [bb environment](bb_environment.md)	 - Environment variables that can be used with bb
 * [bb exit-codes](bb_exit-codes.md)	 - Exit codes used by bb
 * [bb formatting](bb_formatting.md)	 - Formatting options for JSON data exported from bb
+* [bb gist](bb_gist.md)	 - Manage snippets
 * [bb pr](bb_pr.md)	 - Manage pull requests
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories

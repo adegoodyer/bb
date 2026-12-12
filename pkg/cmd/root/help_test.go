@@ -20,6 +20,7 @@ USAGE
 CORE COMMANDS
   auth:          Authenticate bb with Bitbucket
   browse:        Open repositories, pull requests, and more in the browser
+  gist:          Manage snippets
   pr:            Manage pull requests
   repo:          Manage repositories
 

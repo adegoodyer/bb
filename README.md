@@ -6,6 +6,7 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 - Repositories: list, view, clone, set the default for a directory
 - Pull requests: list, view, create, check out, diff, review, comment, merge, close, checks, status
 - Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines; secrets, variables and caches
+- Snippets (as `bb gist`): list, view, create, edit, rename, delete, clone
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
 - See [what's planned](docs/design.md#scope)
@@ -54,6 +55,9 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
    | `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache` list |
    | `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`      |
    | `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`              |
+   | `read:snippet:bitbucket`      | `gist list/view/clone`                                  |
+   | `write:snippet:bitbucket`     | `gist create/edit/rename`                               |
+   | `delete:snippet:bitbucket`    | `gist delete`                                           |
 
    - Only add the scopes for what you'll use; a missing scope gives an error naming it
 
@@ -158,6 +162,19 @@ bb cache delete go-mod                   # every version of that cache
 
 - Secrets are secured pipeline variables: they can be set but never read back
 - Repository level by default; `--workspace` for workspace variables, `--env` for a deployment environment
+
+### Snippets
+
+```sh
+bb gist create deploy.sh -d "Deploy script"        # private unless --public
+kubectl get pods | bb gist create --filename pods.txt
+bb gist list
+bb gist view kypj
+bb gist edit kypj --add extra.sh
+bb gist clone kypj
+```
+
+- `bb snippet` is an alias of `bb gist`; snippets are given by ID, `WORKSPACE/ID` or URL
 
 ### Across repositories
 
