@@ -1,0 +1,122 @@
+# bb design
+
+`gh`-compatible CLI for Bitbucket Cloud.
+
+## Scope
+
+- Bitbucket Cloud only (`api.bitbucket.org/2.0`) - see [ADR 0001](adr/0001-bitbucket-cloud-only.md)
+- API calls go through an interface, so Data Center could be added later
+
+| gh group                                                                                                      | Bitbucket                                                | Release |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------- |
+| `auth`, `config`, `completion`, `api`, `browse`, `status`                                                     | direct                                                   | v1      |
+| `repo` (list, view, clone, create, fork, delete, set-default, edit)                                           | direct                                                   | v1      |
+| `pr` (list, view, create, checkout, diff, merge, close, reopen, review, comment, edit, status, checks, ready) | close = decline, checks = commit statuses, ready = draft | v1      |
+| `run`, `workflow`                                                                                             | Pipelines                                                | v2      |
+| `secret`, `variable`                                                                                          | pipeline variables (secured / plain)                     | v2      |
+| `cache`                                                                                                       | Pipelines caches                                         | v2      |
+| `issue`                                                                                                       | issue tracker                                            | v2      |
+| `gist`                                                                                                        | Snippets                                                 | v2      |
+| `ssh-key`, `search`, `org` (workspace)                                                                        | partial                                                  | v3      |
+| `release`, `label`, `project`, `codespace`, `discussion`, `attestation`                                       | none                                                     | never   |
+| `alias`, `extension`                                                                                          | n/a                                                      | later   |
+
+## Matching gh
+
+- Command and flag names follow gh - see [ADR 0004](adr/0004-gh-names-with-bitbucket-aliases.md)
+- Output differs by terminal: tables with colour when interactive; tab-separated with no colour when piped
+- `--json fields`, `--jq`, `--template`, using gh's field names - see [ADR 0003](adr/0003-gh-compatible-json-fields.md)
+- Exit codes: 0 ok, 1 error, 2 cancelled, 4 auth required
+- Interactive prompts when flags are missing (terminal only)
+- `--web` opens bitbucket.org
+- Env vars: `BB_TOKEN`, `BB_EMAIL`, `BB_REPO`, `BB_WORKSPACE`, `BB_CONFIG_DIR`, `BB_PAGER`, `BB_EDITOR`, `BB_BROWSER`, `NO_COLOR`
+- No update-available notice, no telemetry
+
+## Auth
+
+- `bb auth login`: email + Atlassian API token (prompted, or `--with-token` on stdin)
+- Basic auth with `email:token`; `BB_TOKEN` alone is sent as a Bearer token (repo, project or workspace access token)
+- OAuth browser flow: later (needs an embedded OAuth consumer and a localhost callback; Bitbucket has no device flow)
+- Token stored in the OS keyring (`zalando/go-keyring`); if unavailable, plain text in `hosts.yml` (0600) with a warning
+- `login` fetches your workspaces: one -> saved as `default_workspace`; several -> prompts you to pick
+
+## Repo resolution
+
+1. `-R [workspace/]repo` (bare repo uses the default workspace)
+2. `BB_REPO`
+3. bitbucket.org git remotes (SSH + HTTPS), preferring `remote.<name>.bb-resolved`
+4. Several matches and none marked -> prompt (terminal) or error pointing to `bb repo set-default`
+
+## Command mappings
+
+- `pr merge`
+  - `--merge` -> `merge_commit`, `--squash` -> `squash`, `--rebase` -> `rebase_fast_forward`
+  - `--strategy <bitbucket-name>` for `fast_forward`, `squash_fast_forward`, `rebase_merge`
+  - `--delete-branch` -> `close_source_branch`
+  - `--auto` only if Bitbucket's API supports auto-merge (check before implementing)
+  - No flag, in a terminal -> prompt offering only the strategies the repo allows
+- `pr review`: `--approve`, `--request-changes`, `--comment`
+- `pr create`: default reviewers added unless `--no-default-reviewers`
+- People in flags (`--reviewer`, `--author`)
+  - `@me` -> `/user`
+  - nickname, display name or `{account-uuid}`, matched against workspace members
+  - more than one match -> error listing the candidates
+- `repo create`
+  - `--project KEY`; if omitted, the workspace default (prompts in a terminal)
+  - `--public` / `--private` -> `is_private`; `--internal` errors
+- `api`
+  - Paths relative to `https://api.bitbucket.org/2.0/`
+  - Placeholders `{workspace}` (alias `{owner}`), `{repo}`, `{branch}`
+  - `-X`, `-f`/`-F`, `-H`, `--input`, `--jq`, `--template`, `-i`
+  - `--paginate` follows `next` links and joins `values`; `--slurp`
+  - No `graphql`
+
+## Config
+
+- `~/.config/bb/config.yml`: `git_protocol`, `editor`, `prompt`, `pager`, `browser`, `default_workspace`
+- `~/.config/bb/hosts.yml`: `bitbucket.org` -> user, token (when not in the keyring)
+- Folder moved with `BB_CONFIG_DIR`
+- `bb config get/set/list`
+
+## Code layout
+
+Follows cli/cli, using go-gh for output - see [ADR 0002](adr/0002-scratch-build-on-go-gh.md).
+
+```
+main.go                   # go install github.com/adegoodyer/bb@latest
+pkg/cmd/<group>/<sub>/    # one package per command, Options struct + run func
+pkg/cmdutil/              # factory, json flags, errors
+pkg/iostreams/            # TTY detection, colour, pager
+internal/bitbucket/       # hand-written client, pagination, error decoding
+internal/config/          # config.yml, hosts.yml, keyring
+internal/git/             # remotes, bb-resolved
+docs/commands/            # generated by `make docs` (cobra/doc)
+```
+
+- Hand-written API client: only the endpoints bb calls, no OpenAPI codegen
+- Code copied from cli/cli keeps its MIT notice
+
+## Testing and release
+
+- Built test-first
+- HTTP stub registry (like cli/cli `httpmock`) + fake IOStreams; every command tested in both terminal and piped modes
+- No live API in CI; optional smoke tests behind `//go:build live` against a test workspace
+- GitHub Actions: `go test`, `go vet`, golangci-lint
+- goreleaser on `v*` tags; Homebrew tap `adegoodyer/tap/bb`
+- MIT licence
+
+## Naming
+
+- Binary `bb` clashes with babashka; noted in the README; no Homebrew core formula
+
+## Build order
+
+1. Skeleton: root command, iostreams, config, `--version`, CI, goreleaser
+2. `auth login/status/logout/token`, API client + pagination
+3. `api`
+4. Repo resolution, `repo view/list/clone/set-default`
+5. `pr list/view/create/checkout/diff`
+6. `pr merge/close/reopen/review/comment/edit/ready/checks/status`
+7. Remaining `repo`, `browse`, `status`, `completion`
+
+Milestone 1 = steps 1-3: log in and run `bb api` against a real workspace.
