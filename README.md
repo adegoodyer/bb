@@ -3,7 +3,9 @@
 **Bitbucket Cloud on the command line, the way `gh` does GitHub.**
 
 [![CI](https://github.com/adegoodyer/bb/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/bb/actions/workflows/ci.yml)
+[![govulncheck](https://github.com/adegoodyer/bb/actions/workflows/govulncheck.yml/badge.svg)](https://github.com/adegoodyer/bb/actions/workflows/govulncheck.yml)
 [![Release](https://img.shields.io/github/v/release/adegoodyer/bb)](https://github.com/adegoodyer/bb/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/bb)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/bb.svg)](https://pkg.go.dev/github.com/adegoodyer/bb)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
