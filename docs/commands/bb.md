@@ -25,6 +25,7 @@ $ bb api user
 * [bb api](bb_api.md)	 - Make an authenticated Bitbucket API request
 * [bb auth](bb_auth.md)	 - Authenticate bb with Bitbucket
 * [bb browse](bb_browse.md)	 - Open repositories, pull requests, and more in the browser
+* [bb cache](bb_cache.md)	 - Manage Bitbucket Pipelines caches
 * [bb completion](bb_completion.md)	 - Generate shell completion scripts
 * [bb config](bb_config.md)	 - Manage configuration for bb
 * [bb environment](bb_environment.md)	 - Environment variables that can be used with bb
@@ -34,6 +35,8 @@ $ bb api user
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
 * [bb run](bb_run.md)	 - View details about pipeline runs
+* [bb secret](bb_secret.md)	 - Manage Bitbucket Pipelines secrets
 * [bb status](bb_status.md)	 - Print information about relevant pull requests across repositories
+* [bb variable](bb_variable.md)	 - Manage Bitbucket Pipelines variables
 * [bb workflow](bb_workflow.md)	 - View details about the pipelines in bitbucket-pipelines.yml
 

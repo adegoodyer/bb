@@ -8,13 +8,16 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/api"
 	"github.com/adegoodyer/bb/pkg/cmd/auth"
 	"github.com/adegoodyer/bb/pkg/cmd/browse"
+	"github.com/adegoodyer/bb/pkg/cmd/cache"
 	"github.com/adegoodyer/bb/pkg/cmd/completion"
 	configcmd "github.com/adegoodyer/bb/pkg/cmd/config"
 	"github.com/adegoodyer/bb/pkg/cmd/issue"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
 	"github.com/adegoodyer/bb/pkg/cmd/run"
+	"github.com/adegoodyer/bb/pkg/cmd/secret"
 	"github.com/adegoodyer/bb/pkg/cmd/status"
+	"github.com/adegoodyer/bb/pkg/cmd/variable"
 	"github.com/adegoodyer/bb/pkg/cmd/version"
 	"github.com/adegoodyer/bb/pkg/cmd/workflow"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
@@ -62,12 +65,15 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddGroup(&cobra.Group{ID: "pipelines", Title: "PIPELINES COMMANDS"})
 	cmd.AddCommand(api.NewCmdApi(f, nil))
 	cmd.AddCommand(browse.NewCmdBrowse(f, nil))
+	cmd.AddCommand(cache.NewCmdCache(f))
 	cmd.AddCommand(configcmd.NewCmdConfig(f))
 	cmd.AddCommand(issue.NewCmdIssue())
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
 	cmd.AddCommand(run.NewCmdRun(f))
+	cmd.AddCommand(secret.NewCmdSecret(f))
 	cmd.AddCommand(status.NewCmdStatus(f))
+	cmd.AddCommand(variable.NewCmdVariable(f))
 	cmd.AddCommand(workflow.NewCmdWorkflow(f))
 	authCmd := auth.NewCmdAuth(f)
 	cmdutil.DisableAuthCheck(authCmd)

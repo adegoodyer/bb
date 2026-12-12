@@ -24,7 +24,10 @@ CORE COMMANDS
   repo:          Manage repositories
 
 PIPELINES COMMANDS
+  cache:         Manage Bitbucket Pipelines caches
   run:           View details about pipeline runs
+  secret:        Manage Bitbucket Pipelines secrets
+  variable:      Manage Bitbucket Pipelines variables
   workflow:      View details about the pipelines in bitbucket-pipelines.yml
 
 ADDITIONAL COMMANDS

@@ -5,7 +5,7 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 - Same commands, flags and output as `gh` where Bitbucket has an equivalent, so `gh` habits and scripts carry over
 - Repositories: list, view, clone, set the default for a directory
 - Pull requests: list, view, create, check out, diff, review, comment, merge, close, checks, status
-- Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines
+- Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines; secrets, variables and caches
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
 - See [what's planned](docs/design.md#scope)
@@ -51,8 +51,9 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
    | `read:project:bitbucket`      | project picker in `repo create`                         |
    | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`             |
    | `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`       |
-   | `read:pipeline:bitbucket`     | `run list/view/watch`, `workflow list/view`             |
-   | `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`                      |
+   | `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache` list |
+   | `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`      |
+   | `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`              |
 
    - Only add the scopes for what you'll use; a missing scope gives an error naming it
 
@@ -142,6 +143,21 @@ bb workflow run deploy --ref main -f ENV=staging
 
 - Runs are given by build number (`42` or `#42`), URL or `{uuid}`
 - `bb pipeline` is an alias of `bb run`
+
+### Secrets, variables and caches
+
+```sh
+bb secret set API_KEY                    # prompts; or --body, stdin, or --env-file .env
+bb secret list
+bb secret set NPM_TOKEN --workspace example --body "$NPM_TOKEN"
+bb variable set REGION --body eu-west-1 --env Production
+bb variable get REGION
+bb cache list
+bb cache delete go-mod                   # every version of that cache
+```
+
+- Secrets are secured pipeline variables: they can be set but never read back
+- Repository level by default; `--workspace` for workspace variables, `--env` for a deployment environment
 
 ### Across repositories
 
