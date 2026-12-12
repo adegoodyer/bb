@@ -92,7 +92,7 @@
 - `org` (alias `workspace`): `list` only, default workspace marked
 - `search code`: Bitbucket code search (`POST /workspaces/{ws}/codesearch`, cursor paging); `--language`, `--extension`, `--filename`, `-R`; no `--size`/`--owner`/`--match`/`--web`
 - `search repos`/`search prs`: BBQL name/title and description match; PRs across a workspace only by author (default `@me`) or every PR with `-R`; `search commits` (no API) and `search issues` (removed) explain instead
-- Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410
+- Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410 - see [ADR 0005](adr/0005-removed-issues-and-wikis.md)
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page
 - `status`: your PRs across the workspace (one call) + review requests in the N most recently updated repos

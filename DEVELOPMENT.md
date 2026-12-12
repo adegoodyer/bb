@@ -15,7 +15,7 @@
 | `task build` | builds `./bb`, version stamped from `git describe`   |
 | `task test`  | `go test ./...`                                      |
 | `task lint`  | `go vet` + golangci-lint (same pinned version as CI) |
-| `task docs`  | regenerates `docs/commands/` from the cobra commands |
+| `task docs`  | regenerates `docs/commands/` from scratch (removed commands leave no pages) |
 
 - Run locally: `task build && ./bb ...`
 - On `PATH` (needed for completion and for running bb inside other repos): `go install .` -> `~/go/bin/bb`
@@ -25,14 +25,19 @@
 ## Layout
 
 ```
-main.go                   # entry point, exit codes
+main.go                   # entry point, exit codes (0, 1, 2 cancel, 4 auth, 8 checks pending)
 pkg/cmd/<group>/<sub>/    # one package per command: NewCmdX + Options + xRun
-pkg/cmd/root/             # root command, gh-style help
+pkg/cmd/root/             # root command, gh-style help, help topics
 pkg/cmd/factory/          # production Factory
-pkg/cmdutil/              # Factory, errors, --json flags, repo resolution, -R
+pkg/cmd/pr/shared/        # find a PR (number/URL/branch), people lookup, checks summary
+pkg/cmd/run/shared/       # find a run (build number/URL/uuid), status marks
+pkg/cmd/pipevar/          # what `secret` and `variable` share: scopes, .env parsing
+pkg/cmdutil/              # Factory, errors, --json flags, repo resolution, -R, completion, editor
 pkg/cmdtest/              # test harness (fake streams, HTTP stubs, temp config, git helpers)
+pkg/cmd/pr/prtest/        # PR fixtures (prtest.Setup, prtest.PR, prtest.Capture)
+pkg/cmd/run/runtest/      # pipeline run and step fixtures
 pkg/httpmock/             # HTTP stub registry
-pkg/iostreams/            # TTY detection, colour scheme
+pkg/iostreams/            # TTY detection, colour scheme, pager
 internal/bitbucket/       # API client, pagination, types, --json field mapping
 internal/config/          # config.yml, hosts.yml, keyring
 internal/git/             # git command wrapper
@@ -41,6 +46,7 @@ internal/docgen/          # `task docs`
 ```
 
 - Design and decisions: [docs/design.md](docs/design.md), [docs/adr/](docs/adr/)
+- Bitbucket's OpenAPI spec (`https://api.bitbucket.org/swagger.json`) lists every endpoint, its request body and its required scopes - check it before guessing
 
 ## Testing
 
@@ -55,7 +61,19 @@ internal/docgen/          # `task docs`
 - Git is real, never mocked; `GIT_CONFIG_GLOBAL` points at a temp file, so tests never touch your git config
 - `repo clone` tests redirect `bitbucket.org` URLs to local bare repos with `url.<path>.insteadOf`
 - Check both terminal and piped output for any command that prints
+- More helpers:
+  - `cmdtest.RunArgs(cmd, args...)` - exact arguments, for values containing spaces
+  - `e.IO.SetTerminalWidth(120)` - wide tables (the default 80 columns truncates)
+  - `prtest.Capture(&body, resp)` - responder that records the request's JSON body
+  - `httpmock.QueryMatcher(...)` - match query values; `""` asserts a parameter is absent
 - No live API in tests or CI; check against a real workspace by hand (`./bb ...`) before calling a step done
+
+### Gotchas
+
+- go-gh's piped table printer writes each row as it's added, not on `Render` - handle `--json` before adding rows
+- Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
+- `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
+- Deliberate differences from gh go in the design doc's command mappings
 
 ## Matching gh
 
@@ -76,4 +94,7 @@ task test && task lint && task docs
 
 - CI (`.github/workflows/ci.yml`): vet, `go test -race`, golangci-lint on pushes to `master` and on PRs
 - Release: push a `v*` tag -> goreleaser builds linux/darwin/windows binaries into a GitHub release
-- Local release dry run: `goreleaser build --snapshot --clean --single-target`
+  - Commit and merge first, then tag the merged commit
+  - Never move or recreate a pushed tag: Go's module proxy and checksum database keep the first version they see; release a new patch version instead
+- Local release dry run: `goreleaser release --snapshot --clean --skip=publish` (output in `dist/`)
+- `go install github.com/adegoodyer/bb@<version>` builds report the module version; local builds report `dev`
