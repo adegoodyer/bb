@@ -44,19 +44,6 @@ func me(ctx context.Context, f *cmdutil.Factory) (*bitbucket.Client, string, err
 
 func displayID(uuid string) string { return strings.Trim(uuid, "{}") }
 
-// shortKey keeps the key type and the ends of the base64 body.
-func shortKey(key string) string {
-	typ, body, ok := strings.Cut(key, " ")
-	if !ok {
-		return key
-	}
-	body, _, _ = strings.Cut(body, " ")
-	if len(body) <= 20 {
-		return key
-	}
-	return fmt.Sprintf("%s %s…%s", typ, body[:10], body[len(body)-6:])
-}
-
 func newCmdList(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:     "list",
@@ -85,7 +72,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 				tp.AddField(k.Label, tableprinter.WithColor(cs.Bold))
 				tp.AddField(displayID(k.UUID))
 				if isTTY {
-					tp.AddField(shortKey(k.Key))
+					tp.AddField(cmdutil.ShortSSHKey(k.Key))
 					tp.AddField(text.RelativeTimeAgo(now, k.CreatedOn), tableprinter.WithColor(cs.Muted))
 					used := "never"
 					if k.LastUsed != nil {

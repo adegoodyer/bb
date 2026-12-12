@@ -22,7 +22,13 @@ bb repo create example/new --private --project WID
 bb repo create new --private --source . --push    # publish an existing local repo
 bb repo fork example/app --clone
 bb repo edit example/app --description "Ticketing app" --default-branch develop
+bb repo rename widgets                   # updates your remote too
 bb repo delete example/old
+
+# Deploy keys (read-only)
+bb repo deploy-key list
+bb repo deploy-key add ~/.ssh/app_deploy.pub --title "CI"
+bb repo deploy-key delete 7
 ```
 
 ## Pull requests

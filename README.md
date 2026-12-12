@@ -23,7 +23,7 @@
 - **Pull requests:** list, view, create, check out, diff, review, comment, edit, merge, close, checks and status, including drafts and default reviewers
 - **Pipelines:** list, view, watch, rerun and cancel runs; run custom pipelines with variables; read step logs
 - **Secrets, variables and caches:** at repository, workspace and deployment-environment level, including `.env` files
-- **Repositories:** list, view, create, clone, fork, sync, edit and delete, plus a default repository per directory
+- **Repositories:** list, view, create, clone, fork, sync, edit, rename and delete; deploy keys; a default repository per directory
 - **Snippets** (as `bb gist`): create, view, edit, rename, clone and delete
 - **Search:** code, repositories and pull requests across a workspace
 - **Account:** SSH keys, GPG keys and workspaces
@@ -79,7 +79,7 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 | `read:workspace:bitbucket`    | login (required)                                                 |
 | `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, git pull                  |
 | `write:repository:bitbucket`  | git push, `repo fork`, deleting branches                         |
-| `admin:repository:bitbucket`  | `repo create`, `repo edit`                                       |
+| `admin:repository:bitbucket`  | `repo create/edit/rename`, `repo deploy-key`                     |
 | `delete:repository:bitbucket` | `repo delete`                                                    |
 | `read:project:bitbucket`      | project picker in `repo create`                                  |
 | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`                      |

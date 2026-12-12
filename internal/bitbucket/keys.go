@@ -3,6 +3,7 @@ package bitbucket
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -72,5 +73,34 @@ func (c *Client) AddGPGKey(ctx context.Context, userUUID, key string) (*GPGKey, 
 
 func (c *Client) DeleteGPGKey(ctx context.Context, userUUID, fingerprint string) error {
 	_, _, err := c.send(ctx, http.MethodDelete, userPath(userUUID)+"/gpg-keys/"+url.PathEscape(fingerprint), nil, nil)
+	return err
+}
+
+// DeployKey is a repository's read-only SSH access key.
+type DeployKey struct {
+	ID       int        `json:"id"`
+	Key      string     `json:"key"`
+	Label    string     `json:"label"`
+	Comment  string     `json:"comment"`
+	AddedOn  time.Time  `json:"added_on"`
+	LastUsed *time.Time `json:"last_used"`
+}
+
+func (c *Client) ListDeployKeys(ctx context.Context, workspace, slug string) ([]DeployKey, error) {
+	return listAll[DeployKey](ctx, c, repoPath(workspace, slug)+"/deploy-keys?pagelen=100")
+}
+
+func (c *Client) AddDeployKey(ctx context.Context, workspace, slug, key, label string) (*DeployKey, error) {
+	var k DeployKey
+	body := map[string]any{"key": key}
+	if label != "" {
+		body["label"] = label
+	}
+	_, _, err := c.send(ctx, http.MethodPost, repoPath(workspace, slug)+"/deploy-keys", body, &k)
+	return &k, err
+}
+
+func (c *Client) DeleteDeployKey(ctx context.Context, workspace, slug string, id int) error {
+	_, _, err := c.send(ctx, http.MethodDelete, fmt.Sprintf("%s/deploy-keys/%d", repoPath(workspace, slug), id), nil, nil)
 	return err
 }
