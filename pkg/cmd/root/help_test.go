@@ -23,6 +23,10 @@ CORE COMMANDS
   pr:            Manage pull requests
   repo:          Manage repositories
 
+PIPELINES COMMANDS
+  run:           View details about pipeline runs
+  workflow:      View details about the pipelines in bitbucket-pipelines.yml
+
 ADDITIONAL COMMANDS
   api:           Make an authenticated Bitbucket API request
   completion:    Generate shell completion scripts

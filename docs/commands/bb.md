@@ -33,5 +33,7 @@ $ bb api user
 * [bb pr](bb_pr.md)	 - Manage pull requests
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
+* [bb run](bb_run.md)	 - View details about pipeline runs
 * [bb status](bb_status.md)	 - Print information about relevant pull requests across repositories
+* [bb workflow](bb_workflow.md)	 - View details about the pipelines in bitbucket-pipelines.yml
 

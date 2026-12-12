@@ -13,8 +13,10 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/issue"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
+	"github.com/adegoodyer/bb/pkg/cmd/run"
 	"github.com/adegoodyer/bb/pkg/cmd/status"
 	"github.com/adegoodyer/bb/pkg/cmd/version"
+	"github.com/adegoodyer/bb/pkg/cmd/workflow"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/spf13/cobra"
 )
@@ -57,13 +59,16 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.SetErr(f.IOStreams.ErrOut)
 
 	cmd.AddGroup(&cobra.Group{ID: "core", Title: "CORE COMMANDS"})
+	cmd.AddGroup(&cobra.Group{ID: "pipelines", Title: "PIPELINES COMMANDS"})
 	cmd.AddCommand(api.NewCmdApi(f, nil))
 	cmd.AddCommand(browse.NewCmdBrowse(f, nil))
 	cmd.AddCommand(configcmd.NewCmdConfig(f))
 	cmd.AddCommand(issue.NewCmdIssue())
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
+	cmd.AddCommand(run.NewCmdRun(f))
 	cmd.AddCommand(status.NewCmdStatus(f))
+	cmd.AddCommand(workflow.NewCmdWorkflow(f))
 	authCmd := auth.NewCmdAuth(f)
 	cmdutil.DisableAuthCheck(authCmd)
 	cmd.AddCommand(authCmd)

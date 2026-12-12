@@ -5,6 +5,7 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
 - Same commands, flags and output as `gh` where Bitbucket has an equivalent, so `gh` habits and scripts carry over
 - Repositories: list, view, clone, set the default for a directory
 - Pull requests: list, view, create, check out, diff, review, comment, merge, close, checks, status
+- Pipelines: list, view, watch, rerun and cancel runs; list, view and run pipelines
 - `bb api` for any Bitbucket REST endpoint
 - `--json`, `--jq` and `--template` output for scripting
 - See [what's planned](docs/design.md#scope)
@@ -50,6 +51,8 @@ Command-line tool for Bitbucket Cloud that works like GitHub's `gh`.
    | `read:project:bitbucket`      | project picker in `repo create`                         |
    | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`             |
    | `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`       |
+   | `read:pipeline:bitbucket`     | `run list/view/watch`, `workflow list/view`             |
+   | `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`                      |
 
    - Only add the scopes for what you'll use; a missing scope gives an error naming it
 
@@ -121,6 +124,24 @@ bb browse src/main.go:42                 # a file, at line 42
 bb browse --actions                      # Pipelines
 bb browse 123 --no-browser               # print the URL instead
 ```
+
+### Pipelines
+
+```sh
+bb run list                              # recent runs
+bb run list --branch main --status failure
+bb run view 42                           # summary and steps (or pick one interactively)
+bb run view 42 --log-failed              # logs of the failed steps
+bb run watch 42 --exit-status            # follow until it finishes
+bb run rerun 42
+bb run cancel 42
+bb workflow list                         # pipelines in bitbucket-pipelines.yml
+bb workflow view deploy                  # steps and recent runs
+bb workflow run deploy --ref main -f ENV=staging
+```
+
+- Runs are given by build number (`42` or `#42`), URL or `{uuid}`
+- `bb pipeline` is an alias of `bb run`
 
 ### Across repositories
 
