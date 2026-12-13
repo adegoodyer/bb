@@ -38,6 +38,7 @@ $ bb api user
 * [bb pr](bb_pr.md)	 - Manage pull requests
 * [bb reference](bb_reference.md)	 - A comprehensive reference of all bb commands
 * [bb repo](bb_repo.md)	 - Manage repositories
+* [bb ruleset](bb_ruleset.md)	 - View info about repo rulesets
 * [bb run](bb_run.md)	 - View details about pipeline runs
 * [bb schedule](bb_schedule.md)	 - Manage pipeline schedules
 * [bb search](bb_search.md)	 - Search for repositories, pull requests, and code

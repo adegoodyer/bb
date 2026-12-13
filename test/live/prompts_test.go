@@ -218,6 +218,7 @@ func TestPrompts(t *testing.T) {
 	t.Run("pipelines", func(t *testing.T) { promptPipelines(t, e, repo, step) })
 	t.Run("schedules", func(t *testing.T) { promptSchedules(t, e) })
 	t.Run("forks", func(t *testing.T) { promptForks(t, e, repo, forkRepo, step) })
+	t.Run("rulesets", func(t *testing.T) { promptRulesets(t, e, repo) })
 	t.Run("ssh key delete", func(t *testing.T) { promptSSHKey(t, admin, e) })
 
 	t.Run("auth logout, cancelled", func(t *testing.T) {
@@ -486,6 +487,32 @@ func promptSchedules(t *testing.T, e *env) {
 	r.confirm(question, false, true)
 	r.expect("Deleted schedule")
 	r.exit(0)
+}
+
+func promptRulesets(t *testing.T, e *env, repo string) {
+	for _, restriction := range []string{
+		`{"kind":"delete","branch_match_kind":"glob","pattern":"keep*now"}`,
+		`{"kind":"push","branch_match_kind":"glob","pattern":"keep*now","users":[],"groups":[]}`,
+		`{"kind":"require_approvals_to_merge","value":2,"branch_match_kind":"glob","pattern":"keep*now"}`,
+		`{"kind":"force","branch_match_kind":"branching_model","branch_type":"feature","pattern":""}`,
+	} {
+		body := filepath.Join(t.TempDir(), "restriction.json")
+		writeFile(t, body, restriction)
+		e.ok(t, "api", "-X", "POST", "repositories/"+repo+"/branch-restrictions", "--input", body, "--silent")
+	}
+	wantEqual(t, "ruleset list", e.ok(t, "ruleset", "list", "-R", repo), "keep*now\t3\ntype: feature\t1")
+	r := e.term(t, "ruleset", "view", "-R", repo)
+	r.choose("Which ruleset would you like to view?", "keep*now", "keep*now")
+	r.expect("- Nobody can push\n- The branch can't be deleted\n- Merge check: at least 2 approvals\n")
+	r.expect("Merge checks only warn here")
+	r.exit(0)
+	for branch, want := range map[string]string{
+		"keep/this/now": "3 rules apply", "feature/x": "1 rule applies", "other": "0 rules apply",
+	} {
+		if out := e.ok(t, "ruleset", "check", branch, "-R", repo); !strings.HasPrefix(out, want+" to branch "+branch) {
+			t.Errorf("ruleset check %s:\n%s", branch, out)
+		}
+	}
 }
 
 func promptForks(t *testing.T, e *env, repo, forkRepo string, step stepFunc) {

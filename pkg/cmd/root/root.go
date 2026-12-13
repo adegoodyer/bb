@@ -18,6 +18,7 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/org"
 	"github.com/adegoodyer/bb/pkg/cmd/pr"
 	"github.com/adegoodyer/bb/pkg/cmd/repo"
+	"github.com/adegoodyer/bb/pkg/cmd/ruleset"
 	"github.com/adegoodyer/bb/pkg/cmd/run"
 	"github.com/adegoodyer/bb/pkg/cmd/schedule"
 	"github.com/adegoodyer/bb/pkg/cmd/search"
@@ -81,6 +82,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(org.NewCmdOrg(f))
 	cmd.AddCommand(pr.NewCmdPR(f))
 	cmd.AddCommand(repo.NewCmdRepo(f))
+	cmd.AddCommand(ruleset.NewCmdRuleset(f))
 	cmd.AddCommand(run.NewCmdRun(f))
 	cmd.AddCommand(schedule.NewCmdSchedule(f))
 	cmd.AddCommand(search.NewCmdSearch(f))

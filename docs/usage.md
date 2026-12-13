@@ -50,6 +50,8 @@ bb repo delete example/old
 bb repo deploy-key list
 bb repo deploy-key add ~/.ssh/app_deploy.pub --title "CI"
 bb repo deploy-key delete 7
+bb ruleset list                          # branch restrictions, by pattern or branch type
+bb ruleset check                         # what applies to the current branch, or to one you name
 ```
 
 ## Pull requests

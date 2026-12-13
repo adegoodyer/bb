@@ -40,6 +40,7 @@ ADDITIONAL COMMANDS
   downloads:     Manage files in a repository's Downloads
   gpg-key:       Manage GPG keys
   org:           Manage workspaces
+  ruleset:       View info about repo rulesets
   search:        Search for repositories, pull requests, and code
   ssh-key:       Manage SSH keys
   status:        Print information about relevant pull requests across repositories

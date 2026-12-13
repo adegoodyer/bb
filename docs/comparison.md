@@ -56,6 +56,7 @@ How `bb` compares with GitHub's [`gh`](https://cli.github.com) and GitLab's [`gl
 | Fork                        | `bb repo fork`                  | `gh repo fork`                  | `glab repo fork`                        |
 | Change settings             | `bb repo edit`                  | `gh repo edit`                  | `glab repo update`                      |
 | Deploy keys                 | `bb repo deploy-key list`       | `gh repo deploy-key list`       | `glab deploy-key list`                  |
+| Rules for a branch          | `bb ruleset check main`         | `gh ruleset check main`         | -                                       |
 | Open in the browser         | `bb browse`                     | `gh browse`                     | `glab repo view --web`                  |
 | Create a snippet            | `bb gist create`                | `gh gist create`                | `glab snippet create --title TITLE`     |
 | Search code                 | `bb search code`                | `gh search code`                | `glab search semantic` (beta)           |
@@ -78,7 +79,8 @@ Not offered by Bitbucket Cloud or its API:
 
 Offered by Bitbucket, but not a bb command:
 
-- **Pipeline schedules and runners:** use `bb api`; glab has `glab schedule` and `glab runner`
+- **Pipeline runners:** use `bb api`; glab has `glab runner`
+- **Changing branch restrictions:** `bb ruleset` only shows them, like `gh ruleset`; use `bb api` to change them
 - **Custom aliases and extensions:** gh has both, glab has aliases
 - **Browser login:** see below
 - **Self-hosted servers:** bb is Cloud only, not Data Center; gh and glab support self-hosted instances

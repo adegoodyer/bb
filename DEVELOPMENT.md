@@ -106,6 +106,7 @@ Last `task test:live` results; update after each run that changes the picture.
 | `cache list`, `repo edit`, `search repos` | verified | 2026-12-13, free workspace |
 | `repo deploy-key add/list/delete` | verified | 2026-12-13, free workspace |
 | `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-13, free workspace |
+| `ruleset list/view/check` | verified | 2026-12-13, free workspace |
 | `ssh-key add/list/delete` | verified | 2026-12-13, free workspace |
 | `gpg-key add/list/delete` | verified | 2026-12-13, free workspace |
 | `downloads`, `gist`, including prompts (free plans return 402) | verified | 2026-12-13, paid workspace |
@@ -120,6 +121,7 @@ Last `task test:live` results; update after each run that changes the picture.
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
   - Snippet lists omit files, but return them with `fields=+values.files.*`
 - `/src/{ref}` fails for a branch or tag name with a slash - use `GetFile` or `srcPath`, which look up the commit
+- Branch restriction patterns: `*` matches slashes too, and is the only wildcard; `/branch-restrictions` leaves out those inherited from the project
 - Inline comments: Bitbucket accepts files and lines that aren't in the diff - check with `DiffLines`
 - Schedules: Bitbucket accepts pipelines and branches that don't exist, ignores variables, and updates only `enabled`; the list lags a few seconds behind changes
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
