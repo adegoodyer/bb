@@ -72,9 +72,11 @@ func snippetPath(workspace, id string) string {
 	return snippetsPath(workspace) + "/" + url.PathEscape(id)
 }
 
+// ListSnippets asks for each snippet's files, which lists leave out by default.
+// "values.files" alone returns an empty object.
 func (c *Client) ListSnippets(ctx context.Context, workspace string, limit int) ([]Snippet, error) {
 	var out []Snippet
-	err := c.Paginate(ctx, fmt.Sprintf("%s?pagelen=%d", snippetsPath(workspace), min(limit, 100)), func(values json.RawMessage) (bool, error) {
+	err := c.Paginate(ctx, fmt.Sprintf("%s?pagelen=%d&fields=%%2Bvalues.files.*", snippetsPath(workspace), min(limit, 100)), func(values json.RawMessage) (bool, error) {
 		var page []Snippet
 		if err := json.Unmarshal(values, &page); err != nil {
 			return false, err

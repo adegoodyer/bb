@@ -4,9 +4,10 @@
 //
 // It only touches the repository named in BB_LIVE_REPO: branches prefixed
 // "bb-live-", pull requests from those branches, pipeline runs, and variables
-// prefixed "BB_LIVE_". It never creates or deletes repositories, snippets or keys.
+// prefixed "BB_LIVE_". Two settings reach further: BB_LIVE_ACCOUNT=1 (see
+// accountSteps and TestPrompts) and BB_LIVE_PAID_REPO (see TestPaid).
 //
-//	BB_EMAIL=... BB_TOKEN=... BB_LIVE_REPO=workspace/some-test-repo task test:live
+//	BB_LIVE_USER=me@example.com BB_LIVE_REPO=workspace/some-test-repo task test:live
 package live
 
 import (
@@ -27,6 +28,9 @@ type env struct {
 	repo string
 	dir  string // working directory for commands
 	vars []string
+
+	email, token string
+	secrets      []string // hidden when a prompt test fails
 }
 
 type result struct {
@@ -38,14 +42,23 @@ func (r result) String() string {
 	return fmt.Sprintf("exit %d\nstdout:\n%s\nstderr:\n%s", r.code, r.stdout, r.stderr)
 }
 
+// setup prepares bb for BB_LIVE_REPO, or skips the test when it isn't set.
 func setup(t *testing.T) *env {
+	t.Helper()
 	repo := os.Getenv("BB_LIVE_REPO")
-	if repo == "" || os.Getenv("BB_TOKEN") == "" {
-		t.Skip("set BB_LIVE_REPO, BB_TOKEN and BB_EMAIL to run live tests")
+	if repo == "" {
+		t.Skip("set BB_LIVE_REPO to run live tests")
 	}
-	if !strings.Contains(strings.ToLower(repo), "test") {
-		t.Fatalf("refusing to run against %s: the repository name must contain \"test\"", repo)
+	if name := strings.ToLower(repo); !strings.Contains(name, "test") && !strings.Contains(name, "playground") {
+		t.Fatalf("refusing to run against %s: its name must contain \"test\" or \"playground\"", repo)
 	}
+	return setupAs(t, repo, os.Getenv("BB_LIVE_USER"))
+}
+
+// setupAs prepares bb for repo, with the token your own bb has stored for user,
+// or BB_TOKEN and BB_EMAIL when user is "".
+func setupAs(t *testing.T, repo, user string) *env {
+	t.Helper()
 	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +70,16 @@ func setup(t *testing.T) *env {
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
+	email, token := user, ""
+	if user != "" {
+		out, err := exec.Command(bin, "auth", "token", "--user", user).Output()
+		if err != nil {
+			t.Fatalf("bb has no stored token for %s; run: bb auth login", user)
+		}
+		token = strings.TrimSpace(string(out))
+	} else if email, token = os.Getenv("BB_EMAIL"), os.Getenv("BB_TOKEN"); token == "" {
+		t.Skip("set BB_LIVE_USER, or BB_TOKEN and BB_EMAIL, to run live tests")
+	}
 
 	// Isolated git and bb config: git authenticates through bb's credential helper.
 	gitconfig := filepath.Join(tmp, "gitconfig")
@@ -66,11 +89,11 @@ func setup(t *testing.T) *env {
 	if err := os.WriteFile(gitconfig, []byte(cfg), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	vars := append(os.Environ(),
+	vars := append(os.Environ(), "BB_EMAIL="+email, "BB_TOKEN="+token,
 		"GIT_CONFIG_GLOBAL="+gitconfig, "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0",
 		"BB_CONFIG_DIR="+filepath.Join(tmp, "config"), "BB_PAGER=", "NO_COLOR=1", "BB_WORKSPACE="+strings.Split(repo, "/")[0],
 	)
-	return &env{bin: bin, repo: repo, dir: tmp, vars: vars}
+	return &env{bin: bin, repo: repo, dir: tmp, vars: vars, email: email, token: token}
 }
 
 // bb runs the binary and returns its result without failing.
@@ -301,42 +324,7 @@ func TestLive(t *testing.T) {
 		}
 	})
 
-	t.Run("downloads", func(t *testing.T) {
-		if r := e.bb(t, "downloads", "list"); r.code != 0 && strings.Contains(r.stderr, "HTTP 402") {
-			t.Skip("Downloads isn't available on this workspace's plan")
-		}
-		for _, name := range strings.Fields(e.bb(t, "downloads", "list", "--json", "name", "--jq", ".[].name").stdout) {
-			if strings.HasPrefix(name, "bb-live-") {
-				e.bb(t, "downloads", "delete", name, "--yes")
-				t.Logf("deleted leftover download %s", name)
-			}
-		}
-		name := "bb-live-" + stamp + ".txt"
-		content := "bb live download " + stamp + "\n"
-		file := filepath.Join(t.TempDir(), name)
-		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { e.bb(t, "downloads", "delete", name, "--yes") })
-
-		e.ok(t, "downloads", "upload", file)
-		if r := e.bb(t, "downloads", "upload", file); r.code == 0 || !strings.Contains(r.stderr, "already exists") {
-			t.Errorf("second upload without --clobber should fail: %s", r)
-		}
-		e.ok(t, "downloads", "upload", file, "--clobber")
-
-		// Bitbucket doesn't document these fields; check each is filled.
-		info := e.ok(t, "downloads", "list", "--json", "name,size,uploadedBy,createdAt,url",
-			"--jq", `.[] | select(.name == "`+name+`") | [.size, .uploadedBy, .createdAt, .url] | @tsv`)
-		fields := strings.Split(strings.TrimSpace(info), "\t")
-		if len(fields) != 4 || fields[0] != fmt.Sprint(len(content)) || fields[1] == "" || strings.HasPrefix(fields[2], "0001") || fields[3] == "" {
-			t.Errorf("download fields (size, uploadedBy, createdAt, url) = %q", info)
-		}
-		if got := e.ok(t, "downloads", "get", name, "-O", "-"); got != content {
-			t.Errorf("downloaded %q, want %q", got, content)
-		}
-		e.ok(t, "downloads", "delete", name, "--yes")
-	})
+	t.Run("downloads", func(t *testing.T) { downloadSteps(t, e, stamp) })
 
 	t.Run("deploy keys", func(t *testing.T) {
 		for _, line := range strings.Split(strings.TrimSpace(e.bb(t, "repo", "deploy-key", "list", "--json", "id,title", "--jq", `.[] | "\(.id) \(.title)"`).stdout), "\n") {
@@ -428,50 +416,7 @@ func accountSteps(t *testing.T, e *env, ws, stamp string) {
 		e.ok(t, "repo", "delete", ws+"/"+fork, "--yes")
 	})
 
-	t.Run("snippets", func(t *testing.T) {
-		for _, line := range strings.Split(e.bb(t, "gist", "list", "-L", "100").stdout, "\n") {
-			if f := strings.Split(line, "\t"); len(f) > 1 && strings.HasPrefix(f[1], "bb-live-") {
-				e.bb(t, "gist", "delete", f[0], "--yes")
-				t.Logf("deleted leftover snippet %s", f[0])
-			}
-		}
-		dir := t.TempDir()
-		for name, content := range map[string]string{"a.txt": "first\n", "b.txt": "second\n"} {
-			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
-				t.Fatal(err)
-			}
-		}
-		title := "bb-live-" + stamp
-		created := e.bb(t, "gist", "create", filepath.Join(dir, "a.txt"), "--desc", title)
-		if created.code != 0 && strings.Contains(created.stderr, "HTTP 402") {
-			t.Skip("Snippets aren't available on this workspace's plan")
-		}
-		if created.code != 0 {
-			t.Fatalf("gist create: %s", created)
-		}
-		url := strings.TrimSpace(created.stdout)
-		t.Cleanup(func() { e.bb(t, "gist", "delete", url, "--yes") })
-		if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "a.txt"); got != "first\n" {
-			t.Errorf("a.txt = %q", got)
-		}
-		e.ok(t, "gist", "edit", url, "--add", filepath.Join(dir, "b.txt"))
-		e.ok(t, "gist", "rename", url, "a.txt", "renamed.txt")
-		if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "renamed.txt"); got != "first\n" {
-			t.Errorf("renamed.txt = %q", got)
-		}
-		// Checks that list responses include each snippet's files.
-		for _, line := range strings.Split(e.ok(t, "gist", "list", "-L", "100"), "\n") {
-			if f := strings.Split(line, "\t"); len(f) > 2 && f[1] == title && f[2] != "2 files" {
-				t.Errorf("gist list shows %s files, want 2", f[2])
-			}
-		}
-		clone := filepath.Join(t.TempDir(), "snippet")
-		e.ok(t, "gist", "clone", url, clone)
-		if _, err := os.Stat(filepath.Join(clone, "b.txt")); err != nil {
-			t.Errorf("cloned snippet: %v", err)
-		}
-		e.ok(t, "gist", "delete", url, "--yes")
-	})
+	t.Run("snippets", func(t *testing.T) { snippetSteps(t, e, stamp) })
 
 	t.Run("ssh keys", func(t *testing.T) {
 		for _, line := range strings.Split(e.bb(t, "ssh-key", "list").stdout, "\n") {
@@ -505,7 +450,7 @@ func accountSteps(t *testing.T, e *env, ws, stamp string) {
 			return string(out), err
 		}
 		// Bitbucket only accepts a key with an email address on the account.
-		uid := "bb-live-" + stamp + " <" + os.Getenv("BB_EMAIL") + ">"
+		uid := "bb-live-" + stamp + " <" + e.email + ">"
 		if out, err := gpg("--passphrase", "", "--quick-gen-key", uid, "ed25519", "sign", "1d"); err != nil {
 			t.Skipf("gpg: %v: %s", err, out)
 		}
@@ -531,4 +476,91 @@ func accountSteps(t *testing.T, e *env, ws, stamp string) {
 		}
 		e.ok(t, "gpg-key", "delete", fpr, "--yes")
 	})
+}
+
+// downloadSteps adds and removes a file in the repository's Downloads.
+func downloadSteps(t *testing.T, e *env, stamp string) {
+	if r := e.bb(t, "downloads", "list"); r.code != 0 && strings.Contains(r.stderr, "HTTP 402") {
+		t.Skip("Downloads isn't available on this workspace's plan")
+	}
+	for _, name := range strings.Fields(e.bb(t, "downloads", "list", "--json", "name", "--jq", ".[].name").stdout) {
+		if strings.HasPrefix(name, "bb-live-") {
+			e.bb(t, "downloads", "delete", name, "--yes")
+			t.Logf("deleted leftover download %s", name)
+		}
+	}
+	name := "bb-live-" + stamp + ".txt"
+	content := "bb live download " + stamp + "\n"
+	file := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { e.bb(t, "downloads", "delete", name, "--yes") })
+
+	e.ok(t, "downloads", "upload", file)
+	if r := e.bb(t, "downloads", "upload", file); r.code == 0 || !strings.Contains(r.stderr, "already exists") {
+		t.Errorf("second upload without --clobber should fail: %s", r)
+	}
+	e.ok(t, "downloads", "upload", file, "--clobber")
+
+	// Bitbucket doesn't document these fields; check each is filled.
+	info := e.ok(t, "downloads", "list", "--json", "name,size,uploadedBy,createdAt,url",
+		"--jq", `.[] | select(.name == "`+name+`") | [.size, .uploadedBy, .createdAt, .url] | @tsv`)
+	fields := strings.Split(strings.TrimSpace(info), "\t")
+	if len(fields) != 4 || fields[0] != fmt.Sprint(len(content)) || fields[1] == "" || strings.HasPrefix(fields[2], "0001") || fields[3] == "" {
+		t.Errorf("download fields (size, uploadedBy, createdAt, url) = %q", info)
+	}
+	if got := e.ok(t, "downloads", "get", name, "-O", "-"); got != content {
+		t.Errorf("downloaded %q, want %q", got, content)
+	}
+	e.ok(t, "downloads", "delete", name, "--yes")
+}
+
+// snippetSteps creates and deletes a private snippet in the repository's workspace.
+func snippetSteps(t *testing.T, e *env, stamp string) {
+	for _, line := range strings.Split(e.bb(t, "gist", "list", "-L", "100").stdout, "\n") {
+		if f := strings.Split(line, "\t"); len(f) > 1 && strings.HasPrefix(f[1], "bb-live-") {
+			e.bb(t, "gist", "delete", f[0], "--yes")
+			t.Logf("deleted leftover snippet %s", f[0])
+		}
+	}
+	dir := t.TempDir()
+	for name, content := range map[string]string{"a.txt": "first\n", "b.txt": "second\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	title := "bb-live-" + stamp
+	created := e.bb(t, "gist", "create", filepath.Join(dir, "a.txt"), "--desc", title)
+	if created.code != 0 && strings.Contains(created.stderr, "HTTP 402") {
+		t.Skip("Snippets aren't available on this workspace's plan")
+	}
+	if created.code != 0 {
+		t.Fatalf("gist create: %s", created)
+	}
+	url := strings.TrimSpace(created.stdout)
+	t.Cleanup(func() { e.bb(t, "gist", "delete", url, "--yes") })
+	if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "a.txt"); got != "first\n" {
+		t.Errorf("a.txt = %q", got)
+	}
+	e.ok(t, "gist", "edit", url, "--add", filepath.Join(dir, "b.txt"))
+	e.ok(t, "gist", "rename", url, "a.txt", "renamed.txt")
+	if got := e.ok(t, "gist", "view", url, "--raw", "--filename", "renamed.txt"); got != "first\n" {
+		t.Errorf("renamed.txt = %q", got)
+	}
+	// Checks that list responses include each snippet's files.
+	for _, line := range strings.Split(e.ok(t, "gist", "list", "-L", "100"), "\n") {
+		if f := strings.Split(line, "\t"); len(f) > 2 && f[1] == title && f[2] != "2 files" {
+			t.Errorf("gist list shows %s files, want 2", f[2])
+		}
+	}
+	if out := e.ok(t, "gist", "list", "--filter", `^renamed\.txt$`); !strings.Contains(out, title) {
+		t.Error("gist list --filter doesn't match file names")
+	}
+	clone := filepath.Join(t.TempDir(), "snippet")
+	e.ok(t, "gist", "clone", url, clone)
+	if _, err := os.Stat(filepath.Join(clone, "b.txt")); err != nil {
+		t.Errorf("cloned snippet: %v", err)
+	}
+	e.ok(t, "gist", "delete", url, "--yes")
 }

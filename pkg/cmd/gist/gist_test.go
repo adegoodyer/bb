@@ -51,7 +51,9 @@ func run(e *cmdtest.Env, args ...string) error {
 }
 
 func stubList(e *cmdtest.Env, snippets ...map[string]any) {
-	e.HTTP.Register(httpmock.REST("GET", "snippets/acme"), httpmock.StringResponse(js(map[string]any{"values": snippets})))
+	// Bitbucket leaves files out of lists unless asked for them.
+	e.HTTP.Register(httpmock.QueryMatcher("GET", "snippets/acme", map[string]string{"fields": "+values.files.*"}),
+		httpmock.StringResponse(js(map[string]any{"values": snippets})))
 }
 
 func TestListPiped(t *testing.T) {

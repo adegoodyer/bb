@@ -108,6 +108,10 @@ func editRun(ctx context.Context, f *cmdutil.Factory, args []string, body map[st
 		if err := prompt(f, current, body); err != nil {
 			return err
 		}
+		if len(body) == 0 {
+			fmt.Fprintln(f.IOStreams.ErrOut, "No changes made.")
+			return nil
+		}
 	}
 	if _, err := client.UpdateRepository(ctx, repo.Workspace, repo.Name, body); err != nil {
 		return err

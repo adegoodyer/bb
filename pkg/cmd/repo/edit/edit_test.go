@@ -103,3 +103,25 @@ func TestEditInteractive(t *testing.T) {
 		t.Errorf("PUT body = %v", body)
 	}
 }
+
+func TestEditInteractiveNothingToChange(t *testing.T) {
+	e := setup(t).TTY()
+	e.GitRepo(t, "origin git@bitbucket.org:acme/widgets.git")
+	e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets"), httpmock.StringResponse(repoJSON))
+	e.Prompter.RegisterMultiSelect("What do you want to edit?", nil,
+		[]string{"Description", "Home Page URL", "Default Branch Name", "Visibility", "Fork policy", "Project"},
+		func(_ string, _, _ []string) ([]int, error) { return []int{3}, nil })
+	e.Prompter.RegisterSelect("Visibility", []string{"public", "private"},
+		func(_, _ string, _ []string) (int, error) { return 0, nil })
+	e.Prompter.RegisterConfirm("Change acme/widgets's visibility to public?", func(_ string, _ bool) (bool, error) { return false, nil })
+
+	if err := run(e); err != nil { // no PUT is stubbed, so sending one fails
+		t.Fatal(err)
+	}
+	if got := e.Stderr.String(); got != "No changes made.\n" {
+		t.Errorf("stderr = %q", got)
+	}
+	if got := e.Stdout.String(); got != "" {
+		t.Errorf("stdout = %q", got)
+	}
+}

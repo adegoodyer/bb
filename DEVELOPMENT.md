@@ -72,15 +72,21 @@ internal/docgen/          # `task docs`
   - `httpmock.QueryMatcher(...)` - match query values; `""` asserts a parameter is absent
 - No live API in unit tests or CI
 - Live smoke tests: `test/live/` behind `//go:build live`, run with `task test:live`
-  - Needs `BB_LIVE_REPO` (name must contain `test`), `BB_TOKEN` and `BB_EMAIL`, from the environment or `~/.config/bb-live/env` (`BB_LIVE_ENV` to move it); skips otherwise
+  - `BB_LIVE_REPO`: the repository to test against; its name must contain `test` or `playground`
+  - `BB_LIVE_USER`: an account your own `bb` is logged in to, whose stored token to use (or set `BB_TOKEN` and `BB_EMAIL`)
+  - Both can be saved in `~/.config/bb-live/env` (`BB_LIVE_ENV` to move it), used when `BB_LIVE_REPO` isn't set
   - Token scopes: `read:user`, `read:workspace`, `read:repository`, `write:repository`, `admin:repository`, `read:pullrequest`, `write:pullrequest`, `read:pipeline`, `write:pipeline`, `admin:pipeline`, `read:ssh-key`, `write:ssh-key`, `delete:ssh-key` (all `:bitbucket`)
   - `BB_LIVE_ACCOUNT=1` adds steps beyond the repo: scratch repos and a fork in its workspace, snippets, SSH and GPG keys on the account
-    - Extra scopes: `delete:repository`, `read:snippet`, `write:snippet`, `delete:snippet`, `read:gpg-key`, `write:gpg-key`, `delete:gpg-key`
+    - Extra scopes: `read:project`, `delete:repository`, `read:snippet`, `write:snippet`, `delete:snippet`, `read:gpg-key`, `write:gpg-key`, `delete:gpg-key`
+    - Interactive prompts too (`TestPrompts`): bb runs in a pseudo-terminal, a script stands in for the editor, and a made-up account is active so bb has to choose the real one by workspace
     - Only for a test account: everything is named `bb-live-...` and cleaned up, but the steps act account-wide
+  - `BB_LIVE_PAID_REPO` and `BB_LIVE_PAID_USER` add Downloads and snippets (`TestPaid`), which need a paid plan
+    - Adds and deletes one file in the repository's Downloads and one private snippet in its workspace at a time; nothing else
   - Use a test account with no access to work workspaces: the token can change anything that account can reach
   - Uses env vars, so the stored login is untouched; config and git config are temporary
   - Touches only that repo: `bb-live-` branches, PRs (no default reviewers), downloads and deploy keys, `BB_LIVE_` variables, a restored description
   - Cleans up leftovers from earlier runs first
+  - Each run leaves a merged and a closed PR and a `live-<date>.txt` file in the repo: Bitbucket can't delete PRs
   - Merges are skipped (PR closed instead) when the repo's merge checks block them
 
 ### Live verification
@@ -89,26 +95,29 @@ Last `task test:live` results; update after each run that changes the picture.
 
 | Area | Status | Run |
 | ---- | ------ | --- |
-| Auth from `BB_TOKEN`, HTTPS clone through the credential helper | verified | 2026-12-12, free workspace |
-| PRs: create, comment, edit, review, ready, diff, checks, status, list, close | verified | 2026-12-12, free workspace |
-| `pr merge` (squash, delete branch) | verified | 2026-12-12, free workspace |
+| Auth from `BB_TOKEN`, HTTPS clone through the credential helper | verified | 2026-12-13, free workspace |
+| PRs: create, comment, edit, review, ready, diff, checks, status, list, close | verified | 2026-12-13, free workspace |
+| `pr merge` (squash, delete branch) | verified | 2026-12-13, free workspace |
 | Merge blocked by repo checks (messages) | verified | 2026-12-12, paid workspace |
-| Variables and secrets (set, update, get, list, delete) | verified | 2026-12-12, free workspace |
-| Pipelines: `workflow list/run/view`, `run view/list/cancel/watch/rerun` | verified | 2026-12-12, paid workspace |
-| `cache list`, `repo edit`, `search repos` | verified | 2026-12-12, free workspace |
-| `repo deploy-key add/list/delete` | verified | 2026-12-12, free workspace |
-| `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-12, free workspace |
-| `ssh-key add/list/delete` | verified | 2026-12-12, free workspace |
-| `gpg-key add/list/delete` | verified | 2026-12-12, free workspace |
-| `downloads`, `gist` | not verified: free plans return 402; Downloads listing works on a paid plan, field names unconfirmed | - |
-| Interactive prompts | not verified (manual only) | - |
+| Variables and secrets (set, update, get, list, delete) | verified | 2026-12-13, free workspace |
+| Pipelines: `workflow list/view`, `run list` | verified | 2026-12-12, paid workspace |
+| Pipelines: `workflow run`, `run view/cancel/watch/rerun` | verified | 2026-12-13, free workspace |
+| `cache list`, `repo edit`, `search repos` | verified | 2026-12-13, free workspace |
+| `repo deploy-key add/list/delete` | verified | 2026-12-13, free workspace |
+| `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-13, free workspace |
+| `ssh-key add/list/delete` | verified | 2026-12-13, free workspace |
+| `gpg-key add/list/delete` | verified | 2026-12-13, free workspace |
+| `downloads`, `gist`, including prompts (free plans return 402) | verified | 2026-12-13, paid workspace |
+| Interactive prompts: `auth`, `repo`, `pr`, `run`, `workflow run`, `secret`/`variable set`, `ssh-key delete` | verified | 2026-12-13, free workspace |
+| Account chosen by workspace (API and git) | verified | 2026-12-13, free workspace |
 
-- Pipelines skip without `bitbucket-pipelines.yml` (a `custom: slow` pipeline that sleeps); downloads and snippets skip on 402
+- In `TestLive`, pipelines skip without `bitbucket-pipelines.yml` (a `custom: slow` pipeline that sleeps); downloads and snippets skip on 402
 
 ### Gotchas
 
 - go-gh's piped table printer writes each row as it's added, not on `Render` - handle `--json` before adding rows
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
+  - Snippet lists omit files, but return them with `fields=+values.files.*`
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
 - Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name
 - Credentials go only to `https://api.bitbucket.org` and `https://bitbucket.org` (`AuthTransport`): Bitbucket redirects downloads and some content to other hosts
