@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/adegoodyer/bb/internal/bbrepo"
+	"github.com/adegoodyer/bb/internal/bitbucket"
 )
 
 var placeholderRE = regexp.MustCompile(`\{(workspace|owner|repo|branch)\}`)
@@ -46,4 +48,21 @@ func fillPlaceholders(ctx context.Context, path string, opts *Options) (string, 
 		return url.PathEscape(repo.Workspace)
 	})
 	return filled, fillErr
+}
+
+var workspacePathRE = regexp.MustCompile(`^(?:repositories|workspaces|snippets|user/workspaces)/([^/?]+)`)
+
+// pathWorkspace returns the workspace an endpoint is under, or "" for one that
+// isn't, such as "user".
+func pathWorkspace(path string) string {
+	path = strings.TrimPrefix(strings.TrimPrefix(path, bitbucket.DefaultBaseURL), "/")
+	m := workspacePathRE.FindStringSubmatch(path)
+	if m == nil {
+		return ""
+	}
+	ws, err := url.PathUnescape(m[1])
+	if err != nil {
+		return m[1]
+	}
+	return ws
 }

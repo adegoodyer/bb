@@ -56,7 +56,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 			if limit < 1 {
 				return cmdutil.FlagErrorf("invalid limit: %d", limit)
 			}
-			httpClient, err := f.HttpClient()
+			httpClient, err := f.HttpClient("")
 			if err != nil {
 				return err
 			}

@@ -61,7 +61,7 @@ func statusRun(ctx context.Context, f *cmdutil.Factory, workspace string, exclud
 	if workspace == "" {
 		return errors.New("no workspace given and no default workspace set; use --workspace or set BB_WORKSPACE")
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(workspace)
 	if err != nil {
 		return err
 	}

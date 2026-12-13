@@ -12,7 +12,7 @@ Current respected settings:
 - `prompt`: toggle interactive prompting in the terminal {enabled|disabled} (default enabled)
 - `pager`: the terminal pager program to send standard output to
 - `browser`: the web browser to use for opening URLs
-- `default_workspace`: the workspace used when a repository or workspace is not otherwise specified
+- `default_workspace`: the workspace used when a repository or workspace is not otherwise specified, kept for each account
 
 
 ### Examples

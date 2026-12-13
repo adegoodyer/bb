@@ -95,7 +95,7 @@ func editRun(ctx context.Context, f *cmdutil.Factory, args []string, body map[st
 	} else if repo, err = f.BaseRepo(); err != nil {
 		return err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

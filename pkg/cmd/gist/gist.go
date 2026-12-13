@@ -61,8 +61,8 @@ func defaultWorkspace(f *cmdutil.Factory, flag string) (string, error) {
 	return "", fmt.Errorf("no workspace given and no default workspace set; use --workspace or set BB_WORKSPACE")
 }
 
-func client(f *cmdutil.Factory) (*bitbucket.Client, error) {
-	httpClient, err := f.HttpClient()
+func client(f *cmdutil.Factory, workspace string) (*bitbucket.Client, error) {
+	httpClient, err := f.HttpClient(workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -70,8 +70,12 @@ func client(f *cmdutil.Factory) (*bitbucket.Client, error) {
 }
 
 // selectSnippet asks the user to pick one of the workspace's snippets.
-func selectSnippet(ctx context.Context, f *cmdutil.Factory, c *bitbucket.Client) (ref, error) {
+func selectSnippet(ctx context.Context, f *cmdutil.Factory) (ref, error) {
 	ws, err := defaultWorkspace(f, "")
+	if err != nil {
+		return ref{}, err
+	}
+	c, err := client(f, ws)
 	if err != nil {
 		return ref{}, err
 	}

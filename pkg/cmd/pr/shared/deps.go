@@ -14,7 +14,7 @@ import (
 // Deps are what most pr subcommands need to find a PR.
 type Deps struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
 }
@@ -25,13 +25,7 @@ func NewDeps(f *cmdutil.Factory) Deps {
 
 // Find returns an API client and the PR selected by arg.
 func (d Deps) Find(ctx context.Context, arg string) (*bitbucket.Client, *bitbucket.PullRequest, bbrepo.Repo, error) {
-	httpClient, err := d.HttpClient()
-	if err != nil {
-		return nil, nil, bbrepo.Repo{}, err
-	}
-	client := bitbucket.NewClient(httpClient)
-	pr, repo, err := FindPullRequest(ctx, FindOptions{Arg: arg, BaseRepo: d.BaseRepo, GitClient: d.GitClient, Client: client})
-	return client, pr, repo, err
+	return FindPullRequest(ctx, FindOptions{Arg: arg, BaseRepo: d.BaseRepo, GitClient: d.GitClient, HttpClient: d.HttpClient})
 }
 
 // Ref is "workspace/repo#N" for messages.

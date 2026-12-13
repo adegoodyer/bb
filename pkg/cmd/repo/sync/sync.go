@@ -78,7 +78,7 @@ func syncRun(ctx context.Context, f *cmdutil.Factory, source, branch string, for
 	}
 
 	if branch == "" {
-		httpClient, err := f.HttpClient()
+		httpClient, err := f.HttpClient(src.Workspace)
 		if err != nil {
 			return err
 		}

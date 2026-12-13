@@ -42,15 +42,25 @@ func (s *ScopeFlags) Resolve(ctx context.Context, f *cmdutil.Factory) (*Scope, e
 	if s.Workspace != "" && s.Env != "" {
 		return nil, cmdutil.FlagErrorf("specify only one of `--workspace` or `--env`")
 	}
-	httpClient, err := f.HttpClient()
-	if err != nil {
-		return nil, err
+	newClient := func(workspace string) (*bitbucket.Client, error) {
+		httpClient, err := f.HttpClient(workspace)
+		if err != nil {
+			return nil, err
+		}
+		return bitbucket.NewClient(httpClient), nil
 	}
-	client := bitbucket.NewClient(httpClient)
 	if s.Workspace != "" {
+		client, err := newClient(s.Workspace)
+		if err != nil {
+			return nil, err
+		}
 		return &Scope{Path: bitbucket.WorkspaceVariables(s.Workspace), Label: "workspace " + s.Workspace, Client: client}, nil
 	}
 	repo, err := f.BaseRepo()
+	if err != nil {
+		return nil, err
+	}
+	client, err := newClient(repo.Workspace)
 	if err != nil {
 		return nil, err
 	}

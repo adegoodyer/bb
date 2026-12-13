@@ -65,7 +65,7 @@ func deleteRun(ctx context.Context, f *cmdutil.Factory, args []string, yes bool)
 		}
 	}
 
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

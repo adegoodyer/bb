@@ -49,7 +49,7 @@ func client(f *cmdutil.Factory) (*bitbucket.Client, bbrepo.Repo, error) {
 	if err != nil {
 		return nil, bbrepo.Repo{}, err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return nil, bbrepo.Repo{}, err
 	}

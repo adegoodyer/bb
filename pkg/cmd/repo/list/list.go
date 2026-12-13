@@ -22,7 +22,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	Config     func() (*config.Config, error)
 	Now        func() time.Time
 
@@ -114,7 +114,7 @@ func listRun(ctx context.Context, opts *Options) error {
 		listOpts.Keep = func(r *bitbucket.Repository) bool { return r.Parent == nil }
 	}
 
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(workspace)
 	if err != nil {
 		return err
 	}

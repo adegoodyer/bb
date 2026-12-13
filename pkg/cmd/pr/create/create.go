@@ -25,7 +25,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	Config     func() (*config.Config, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
@@ -142,12 +142,16 @@ func createRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := opts.HttpClient()
+	baseRepo, err := opts.BaseRepo()
+	if err != nil {
+		return err
+	}
+	httpClient, err := opts.HttpClient(baseRepo.Workspace)
 	if err != nil {
 		return err
 	}
 	client := bitbucket.NewClient(httpClient)
-	st, err := resolveBranches(ctx, opts, client)
+	st, err := resolveBranches(ctx, opts, client, baseRepo)
 	if err != nil {
 		return err
 	}
@@ -229,11 +233,8 @@ func createRun(ctx context.Context, opts *Options) error {
 }
 
 // resolveBranches works out head and base, and whether and where to push.
-func resolveBranches(ctx context.Context, opts *Options, client *bitbucket.Client) (*state, error) {
-	baseRepo, err := opts.BaseRepo()
-	if err != nil {
-		return nil, err
-	}
+func resolveBranches(ctx context.Context, opts *Options, client *bitbucket.Client, baseRepo bbrepo.Repo) (*state, error) {
+	var err error
 	st := &state{baseRepo: baseRepo, headRepo: baseRepo, base: opts.Base}
 
 	if opts.Head != "" {

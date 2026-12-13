@@ -29,8 +29,10 @@ type Factory struct {
 	GitClient *git.Client
 	Config    func() (*config.Config, error)
 
-	// HttpClient sends the stored credentials.
-	HttpClient func() (*http.Client, error)
+	// HttpClient sends the credentials of the account for workspace: the one the
+	// command acts on, or "" for requests about the active account itself. Use one
+	// client for the whole command, so "me" is the same person throughout.
+	HttpClient func(workspace string) (*http.Client, error)
 	// PlainHttpClient sends no credentials (used to verify new ones).
 	PlainHttpClient func() *http.Client
 

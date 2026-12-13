@@ -38,8 +38,14 @@
 - Basic auth with `email:token`; `BB_TOKEN` alone is sent as a Bearer token (repo, project or workspace access token)
 - `bb auth setup-git` + hidden `bb auth git-credential`: git credential helper for HTTPS (username `x-bitbucket-api-token-auth`, or `x-token-auth` for access tokens) - built in step 4
 - OAuth browser flow: later (needs an embedded OAuth consumer and a localhost callback; Bitbucket has no device flow)
+- Several accounts, keyed by email, one active: `login` adds, `switch` changes, `logout`/`token --user` pick one - see [ADR 0006](adr/0006-several-accounts.md)
+  - A command uses the account that belongs to its workspace, preferring the active one; gh always uses the active one
+  - Membership is recorded by `login` and refreshed by `status`
+  - Commands pass their workspace to `Factory.HttpClient`; `""` means the active account (`ssh-key`, `gpg-key`, `org`)
+  - `setup-git` sets `useHttpPath`, so git tells the credential helper which repository it wants
+  - `switch` and `logout` show `nickname (email)`; `status` adds an `Email` line and prints failures to stdout
 - Token stored in the OS keyring (`zalando/go-keyring`); if unavailable, plain text in `hosts.yml` (0600) with a warning
-- `login` fetches your workspaces: one -> saved as `default_workspace`; several -> prompts you to pick
+- `login` fetches your workspaces: one -> saved as the account's `default_workspace`; several -> prompts you to pick
 
 ## Repo resolution
 
@@ -119,8 +125,8 @@
 
 ## Config
 
-- `~/.config/bb/config.yml`: `git_protocol`, `editor`, `prompt`, `pager`, `browser`, `default_workspace`
-- `~/.config/bb/hosts.yml`: `bitbucket.org` -> user, token (when not in the keyring)
+- `~/.config/bb/config.yml`: `git_protocol`, `editor`, `prompt`, `pager`, `browser`; `default_workspace` only when not logged in
+- `~/.config/bb/hosts.yml`: `bitbucket.org` -> active account, and for each account: user, email, workspaces, default workspace, token (when not in the keyring)
 - Folder moved with `BB_CONFIG_DIR`
 - `bb config get/set/list`
 

@@ -22,7 +22,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	Browser    cmdutil.Browser
 	Now        func() time.Time
@@ -113,7 +113,7 @@ func listRun(ctx context.Context, opts *Options) error {
 		return opts.Browser.Browse(u)
 	}
 
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

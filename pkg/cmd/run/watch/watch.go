@@ -56,7 +56,7 @@ func watchRun(ctx context.Context, f *cmdutil.Factory, id string, interval time.
 	if err != nil {
 		return err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

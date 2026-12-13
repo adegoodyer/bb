@@ -56,8 +56,8 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-func client(f *cmdutil.Factory) (*bitbucket.Client, error) {
-	httpClient, err := f.HttpClient()
+func client(f *cmdutil.Factory, workspace string) (*bitbucket.Client, error) {
+	httpClient, err := f.HttpClient(workspace)
 	if err != nil {
 		return nil, err
 	}

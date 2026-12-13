@@ -87,7 +87,7 @@ func newCmdCode(f *cmdutil.Factory) *cobra.Command {
 				tree = map[string]any{"and": filters}
 			}
 
-			c, err := client(f)
+			c, err := client(f, ws)
 			if err != nil {
 				return err
 			}

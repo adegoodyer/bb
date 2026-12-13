@@ -195,3 +195,57 @@ func TestLoginInteractiveDefaultProtocol(t *testing.T) {
 		t.Errorf("git_protocol = %q", got)
 	}
 }
+
+func TestLoginAddsAccount(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "monalisa", "mona@home.example", "ATATT-home")
+	e.Stdin.WriteString("ATATT-work")
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+	stubWorkspaces(e.HTTP, "work")
+
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth login --with-token --email mona@work.example"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := loadConfig(t, e)
+	if creds, _ := cfg.Credentials(); creds.Token != "ATATT-work" {
+		t.Errorf("active token = %q, want the new account's", creds.Token)
+	}
+	if creds, err := cfg.CredentialsFor("mona@home.example"); err != nil || creds.Token != "ATATT-home" {
+		t.Errorf("first account = %+v, %v; want it kept", creds, err)
+	}
+	if got := cfg.Get("default_workspace"); got != "work" {
+		t.Errorf("default_workspace = %q", got)
+	}
+}
+
+// Logging in again, e.g. with a new token, replaces that account's token and
+// keeps its default workspace.
+func TestLoginAgainReplacesToken(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "monalisa", "mona@example.com", "ATATT-old")
+	cfg := loadConfig(t, e)
+	_ = cfg.Set("default_workspace", "acme")
+	if err := cfg.Write(); err != nil {
+		t.Fatal(err)
+	}
+	e.Stdin.WriteString("ATATT-new")
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+	stubWorkspaces(e.HTTP, "acme", "personal")
+
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth login --with-token --insecure-storage --email Mona@Example.com"); err != nil {
+		t.Fatal(err)
+	}
+	cfg = loadConfig(t, e)
+	if n := len(cfg.Accounts()); n != 1 {
+		t.Fatalf("%d accounts, want 1", n)
+	}
+	if creds, _ := cfg.Credentials(); creds.Token != "ATATT-new" {
+		t.Errorf("token = %q", creds.Token)
+	}
+	if got := cfg.Get("default_workspace"); got != "acme" {
+		t.Errorf("default_workspace = %q, want acme", got)
+	}
+	if s, _ := e.Keyring.Get("bb:bitbucket.org", "mona@example.com"); s != "" {
+		t.Error("old token left in keyring")
+	}
+}

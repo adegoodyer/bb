@@ -48,7 +48,9 @@ func NewCmdGitCredential(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			creds, err := cfg.Credentials()
+			// git only sends the path if `bb auth setup-git` has set useHttpPath.
+			workspace, _, _ := strings.Cut(wants["path"], "/")
+			creds, err := cfg.CredentialsForWorkspace(workspace)
 			if err != nil {
 				return cmdutil.ErrSilent
 			}

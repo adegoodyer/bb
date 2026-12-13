@@ -57,6 +57,7 @@ How `bb` compares with GitHub's [`gh`](https://cli.github.com) and GitLab's [`gl
 | Create a snippet            | `bb gist create`                | `gh gist create`                | `glab snippet create --title TITLE`     |
 | Search code                 | `bb search code`                | `gh search code`                | `glab search semantic` (beta)           |
 | Share build files           | `bb downloads upload`           | `gh release upload`             | `glab release upload`                   |
+| Switch account              | `bb auth switch`                | `gh auth switch`                | -                                       |
 | Call the API                | `bb api`                        | `gh api`                        | `glab api`                              |
 
 - bb also accepts Bitbucket's names: `bb pipeline` for `run`, `bb snippet` for `gist`, `bb workspace` for `org`
@@ -89,6 +90,7 @@ Offered by Bitbucket, but not a bb command:
 | JSON output                      | `--json number,title`                       | `--json number,title`                    | `--output json` (every field)                       |
 | JSON field names                 | gh's                                        | gh's own                                 | GitLab API's                                        |
 | Filtering                        | `--jq`, `--template`                        | `--jq`, `--template`                     | `--jq`                                              |
+| Several accounts                 | Chosen by workspace, else the active one    | The active one                           | One per host                                        |
 | Pick another repository          | `-R` or `BB_REPO`                           | `-R` or `GH_REPO`                        | `-R` or `GITLAB_REPO`                               |
 | Several remotes, in a terminal   | Asks once and remembers                     | Asks once and remembers                  | Asks once and remembers                             |
 | Several remotes, in a script     | Stops with an error                         | Uses `upstream`, else `origin`           | Uses `upstream`, else `origin`                      |

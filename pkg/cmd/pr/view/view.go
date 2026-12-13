@@ -22,7 +22,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
 	Browser    cmdutil.Browser
@@ -66,13 +66,8 @@ func NewCmdView(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 }
 
 func viewRun(ctx context.Context, opts *Options) error {
-	httpClient, err := opts.HttpClient()
-	if err != nil {
-		return err
-	}
-	client := bitbucket.NewClient(httpClient)
-	pr, repo, err := shared.FindPullRequest(ctx, shared.FindOptions{
-		Arg: opts.Selector, BaseRepo: opts.BaseRepo, GitClient: opts.GitClient, Client: client,
+	client, pr, repo, err := shared.FindPullRequest(ctx, shared.FindOptions{
+		Arg: opts.Selector, BaseRepo: opts.BaseRepo, GitClient: opts.GitClient, HttpClient: opts.HttpClient,
 	})
 	if err != nil {
 		return err

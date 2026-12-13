@@ -34,7 +34,7 @@ func cancelRun(ctx context.Context, f *cmdutil.Factory, id string) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

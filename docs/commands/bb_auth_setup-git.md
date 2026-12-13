@@ -7,6 +7,8 @@ Setup git with bb
 Configure git to use bb as the credential helper for bitbucket.org, so git over
 HTTPS uses the token bb is logged in with.
 
+With several accounts, git uses the one that belongs to the repository's workspace.
+
 This replaces any other credential helper configured for https://bitbucket.org
 in your global git config.
 

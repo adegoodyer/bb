@@ -17,7 +17,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	Config     func() (*config.Config, error)
 	GitClient  *git.Client
 
@@ -116,7 +116,7 @@ func cloneRun(ctx context.Context, opts *Options) error {
 		}
 	}
 
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(ref.Workspace)
 	if err != nil {
 		return err
 	}

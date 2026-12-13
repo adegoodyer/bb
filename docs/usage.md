@@ -4,6 +4,27 @@ Examples by area; `bb <command> --help` has every flag.
 
 - Inside a clone, commands act on that repository; elsewhere, name it with `-R WORKSPACE/REPO` (or as the argument for `repo` commands)
 
+## Accounts
+
+```sh
+bb auth login                            # log in, or add another account
+bb auth status                           # every account, the active one first
+bb auth switch                           # the other account, or pick from a list
+bb auth switch --user me@example.com     # by email, or nickname if only one account has it
+bb auth logout --user me@example.com     # forget it here; doesn't revoke the token
+
+# One command as another account, without switching
+BB_EMAIL=me@example.com BB_TOKEN=$(bb auth token --user me@example.com) bb pr list
+```
+
+- Setting up a second account: [README](../README.md#5-add-more-accounts-optional)
+- bb and git over HTTPS use the account that belongs to the repository's workspace, whichever is active
+- The active account is used when both or neither belong to it, and for your own keys and `bb api user`
+- After joining a workspace, run `bb auth status` so bb knows which account belongs to it
+- Each account has its own default workspace, which changes when you switch; set it with `bb config set default_workspace NAME`
+- Switching applies to every terminal
+- If the account for a workspace has no working token, the command fails rather than trying another account
+
 ## Repositories
 
 ```sh

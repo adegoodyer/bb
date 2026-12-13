@@ -65,7 +65,7 @@ func newCmdRepos(f *cmdutil.Factory) *cobra.Command {
 			case "only":
 				opts.Keep = func(r *bitbucket.Repository) bool { return r.Parent != nil }
 			}
-			c, err := client(f)
+			c, err := client(f, ws)
 			if err != nil {
 				return err
 			}
@@ -176,7 +176,7 @@ func newCmdPRs(f *cmdutil.Factory) *cobra.Command {
 			if head != "" {
 				conds = append(conds, "source.branch.name = "+strconv.Quote(head))
 			}
-			c, err := client(f)
+			c, err := client(f, ws)
 			if err != nil {
 				return err
 			}

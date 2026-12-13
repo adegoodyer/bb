@@ -1,6 +1,7 @@
 package status_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,6 +25,7 @@ func TestStatusLoggedIn(t *testing.T) {
 	want := "" +
 		"bitbucket.org\n" +
 		"  ✓ Logged in to bitbucket.org account monalisa (keyring)\n" +
+		"  - Active account: true\n" +
 		"  - Email: mona@example.com\n" +
 		"  - Git operations protocol: https\n" +
 		"  - Token: ATATT************\n"
@@ -58,9 +60,11 @@ func TestStatusInvalidToken(t *testing.T) {
 	want := "" +
 		"bitbucket.org\n" +
 		"  X Failed to log in to bitbucket.org account monalisa (keyring)\n" +
+		"  - Active account: true\n" +
+		"  - Email: mona@example.com\n" +
 		"  - The token in keyring is invalid.\n" +
 		"  - To re-authenticate, run: bb auth login\n" +
-		"  - To forget about this account, run: bb auth logout\n"
+		"  - To forget about this account, run: bb auth logout -u mona@example.com\n"
 	if got := e.Stdout.String(); got != want {
 		t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
 	}
@@ -93,6 +97,7 @@ func TestStatusEnvToken(t *testing.T) {
 	want := "" +
 		"bitbucket.org\n" +
 		"  ✓ Logged in to bitbucket.org account monalisa (BB_TOKEN)\n" +
+		"  - Active account: true\n" +
 		"  - Git operations protocol: https\n" +
 		"  - Token: ATCTT************\n"
 	if got := e.Stdout.String(); got != want {
@@ -138,10 +143,80 @@ func TestStatusEnvTokenFailures(t *testing.T) {
 			if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status"); err != cmdutil.ErrSilent {
 				t.Errorf("err = %v", err)
 			}
-			want := "bitbucket.org\n  X Failed to log in to bitbucket.org using token (BB_TOKEN)\n" + tt.detail
+			want := "bitbucket.org\n  X Failed to log in to bitbucket.org using token (BB_TOKEN)\n  - Active account: true\n  - Email: mona@example.com\n" + tt.detail
 			if got := e.Stdout.String(); got != want {
 				t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
 			}
 		})
+	}
+}
+
+func TestStatusSeveralAccounts(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "Mona Lisa", "mona@home.example", "ATATT-home")
+	e.Login(t, "Mona Lisa", "mona@work.example", "ATATT-work")
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StatusStringResponse(401, `{"type":"error","error":{"message":"Unauthorized"}}`))
+
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status"); err != cmdutil.ErrSilent {
+		t.Fatalf("err = %v, want ErrSilent as one token is invalid", err)
+	}
+	want := "" +
+		"bitbucket.org\n" +
+		"  ✓ Logged in to bitbucket.org account monalisa (keyring)\n" +
+		"  - Active account: true\n" +
+		"  - Email: mona@work.example\n" +
+		"  - Git operations protocol: https\n" +
+		"  - Token: ATATT************\n" +
+		"\n" +
+		"  X Failed to log in to bitbucket.org account Mona Lisa (keyring)\n" +
+		"  - Active account: false\n" +
+		"  - Email: mona@home.example\n" +
+		"  - The token in keyring is invalid.\n" +
+		"  - To re-authenticate, run: bb auth login\n" +
+		"  - To forget about this account, run: bb auth logout -u mona@home.example\n"
+	if got := e.Stdout.String(); got != want {
+		t.Errorf("stdout:\n%s\nwant:\n%s", got, want)
+	}
+	var checked []string
+	for _, r := range e.HTTP.Requests {
+		if strings.HasSuffix(r.URL.Path, "/user") {
+			email, _, _ := r.BasicAuth()
+			checked = append(checked, email)
+		}
+	}
+	if want := []string{"mona@work.example", "mona@home.example"}; !slices.Equal(checked, want) {
+		t.Errorf("checked as %q, want %q", checked, want)
+	}
+}
+
+func TestStatusActiveOnly(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "Mona Lisa", "mona@home.example", "ATATT-home")
+	e.Login(t, "Mona Lisa", "mona@work.example", "ATATT-work")
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status --active"); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.Stdout.String(); strings.Contains(got, "mona@home.example") {
+		t.Errorf("stdout:\n%s", got)
+	}
+}
+
+// BB_TOKEN is the active account while it's set; stored ones are still listed.
+func TestStatusEnvTokenWithStoredAccount(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "monalisa", "mona@example.com", "ATATT-stored")
+	t.Setenv("BB_TOKEN", "ATCTT-env")
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+	e.HTTP.Register(httpmock.REST("GET", "user"), httpmock.StringResponse(userJSON))
+
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status"); err != nil {
+		t.Fatal(err)
+	}
+	got := e.Stdout.String()
+	if !strings.Contains(got, "(BB_TOKEN)\n  - Active account: true\n") || !strings.Contains(got, "(keyring)\n  - Active account: false\n") {
+		t.Errorf("stdout:\n%s", got)
 	}
 }

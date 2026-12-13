@@ -27,7 +27,7 @@ var (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
 	Browser    cmdutil.Browser
@@ -214,7 +214,7 @@ func buildURL(ctx context.Context, opts *Options, repo bbrepo.Repo) (string, err
 }
 
 func fetchRepo(ctx context.Context, opts *Options, repo bbrepo.Repo) (*bitbucket.Repository, error) {
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(repo.Workspace)
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,11 @@ with `--email` for the account it belongs to.
 The token is stored in the system credential store when available,
 otherwise in plain text in the bb config directory.
 
+Log in again with another email to add an account. bb uses the account that belongs
+to the workspace a command acts on. If several or none do, it uses the active one:
+the one you logged in to last, or chose with `bb auth switch`. Logging in with the
+same email replaces that account's token.
+
 To use a token for a single command, or a repository, project or workspace
 access token, set BB_TOKEN (and BB_EMAIL for an API token) instead.
 

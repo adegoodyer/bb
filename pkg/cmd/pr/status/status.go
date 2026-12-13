@@ -114,7 +114,7 @@ func statusRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

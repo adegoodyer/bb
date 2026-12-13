@@ -19,6 +19,8 @@ func NewCmdSetupGit(f *cmdutil.Factory) *cobra.Command {
 			Configure git to use bb as the credential helper for bitbucket.org, so git over
 			HTTPS uses the token bb is logged in with.
 
+			With several accounts, git uses the one that belongs to the repository's workspace.
+
 			This replaces any other credential helper configured for https://bitbucket.org
 			in your global git config.
 		`),
@@ -31,8 +33,13 @@ func NewCmdSetupGit(f *cmdutil.Factory) *cobra.Command {
 			if _, err := cfg.Credentials(); errors.Is(err, config.ErrNotLoggedIn) {
 				return errors.New("You are not logged into Bitbucket. To log in, run: bb auth login") //nolint:staticcheck // user-facing, worded as gh
 			}
-			key := "credential.https://" + config.Host + ".helper"
+			section := "credential.https://" + config.Host
+			key := section + ".helper"
 			ctx := cmd.Context()
+			// Without this git leaves out the repository, which decides the account.
+			if err := f.GitClient.ReplaceGlobalConfig(ctx, section+".useHttpPath", "true"); err != nil {
+				return err
+			}
 			// An empty helper first clears helpers inherited from broader config, as gh does.
 			if err := f.GitClient.ReplaceGlobalConfig(ctx, key, ""); err != nil {
 				return err

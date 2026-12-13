@@ -40,12 +40,12 @@ func New(version, date string) *cmdutil.Factory {
 	f.PlainHttpClient = func() *http.Client {
 		return &http.Client{Transport: &bitbucket.AuthTransport{UserAgent: ua}}
 	}
-	f.HttpClient = func() (*http.Client, error) {
+	f.HttpClient = func(workspace string) (*http.Client, error) {
 		cfg, err := loadConfig()
 		if err != nil {
 			return nil, err
 		}
-		creds, err := cfg.Credentials()
+		creds, err := cfg.CredentialsForWorkspace(workspace)
 		if err != nil {
 			return nil, err
 		}

@@ -60,7 +60,7 @@ func setup(f *cmdutil.Factory) (bbrepo.Repo, *bitbucket.Client, error) {
 	if err != nil {
 		return repo, nil, err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return repo, nil, err
 	}

@@ -20,6 +20,8 @@ type stub struct {
 	match   Matcher
 	respond Responder
 	matched bool
+	// optional stubs may go unused, or be used more than once.
+	optional bool
 }
 
 type Registry struct {
@@ -32,11 +34,16 @@ func (r *Registry) Register(m Matcher, resp Responder) {
 	r.stubs = append(r.stubs, &stub{desc: fmt.Sprintf("stub #%d", len(r.stubs)+1), match: m, respond: resp})
 }
 
+// Optional registers a stub that Verify doesn't require, and that can be reused.
+func (r *Registry) Optional(m Matcher, resp Responder) {
+	r.stubs = append(r.stubs, &stub{desc: fmt.Sprintf("stub #%d", len(r.stubs)+1), match: m, respond: resp, optional: true})
+}
+
 // Verify fails the test if any registered stub was not used.
 func (r *Registry) Verify(t testing.TB) {
 	t.Helper()
 	for _, s := range r.stubs {
-		if !s.matched {
+		if !s.matched && !s.optional {
 			t.Errorf("httpmock: %s was never matched", s.desc)
 		}
 	}
@@ -46,7 +53,7 @@ func (r *Registry) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Lock()
 	var found *stub
 	for _, s := range r.stubs {
-		if !s.matched && s.match(req) {
+		if (!s.matched || s.optional) && s.match(req) {
 			found = s
 			break
 		}

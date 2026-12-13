@@ -21,7 +21,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	Config     func() (*config.Config, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
@@ -124,7 +124,7 @@ func forkRun(ctx context.Context, opts *Options) error {
 	if opts.ForkName != "" {
 		body["name"] = opts.ForkName
 	}
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(workspace)
 	if err != nil {
 		return err
 	}

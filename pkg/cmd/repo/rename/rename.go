@@ -68,7 +68,7 @@ func NewCmdRename(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 
-			httpClient, err := f.HttpClient()
+			httpClient, err := f.HttpClient(repo.Workspace)
 			if err != nil {
 				return err
 			}

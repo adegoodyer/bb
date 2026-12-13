@@ -79,9 +79,10 @@ USAGE
 
 AVAILABLE COMMANDS
   login:         Log in to Bitbucket
-  logout:        Log out of Bitbucket
+  logout:        Log out of a Bitbucket account
   setup-git:     Setup git with bb
   status:        Display active account and authentication state
+  switch:        Switch active Bitbucket account
   token:         Print the authentication token bb uses
 
 INHERITED FLAGS
@@ -102,13 +103,21 @@ func TestLeafHelp(t *testing.T) {
 	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth status --help"); err != nil {
 		t.Fatal(err)
 	}
-	want := `Display the authentication state of bb, checking that the stored or
-environment token is valid.
+	want := `Display the authentication state of each account bb knows about, checking that its
+token is valid. The active account comes first.
+
+This also refreshes the list of workspaces each account belongs to, which decides
+the account a command uses. Run it after joining a workspace.
+
+If any account has a problem, the command exits with 1.
+
+To change the active account, see ` + "`bb auth switch`" + `.
 
 USAGE
   bb auth status [flags]
 
 FLAGS
+  -a, --active       Display the active account only
   -t, --show-token   Display the auth token
 
 INHERITED FLAGS

@@ -31,6 +31,21 @@ func FixedCompletion(values ...string) completionFunc {
 	}
 }
 
+// CompleteAccounts completes the emails of the stored accounts.
+func CompleteAccounts(f *Factory) completionFunc {
+	return func(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		cfg, err := f.Config()
+		if err != nil {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
+		var ids []string
+		for _, a := range cfg.Accounts() {
+			ids = append(ids, a.ID())
+		}
+		return filterPrefix(ids, toComplete), cobra.ShellCompDirectiveNoFileComp
+	}
+}
+
 // CompleteBranches completes local git branch names.
 func CompleteBranches(f *Factory) completionFunc {
 	return func(cmd *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
@@ -56,7 +71,7 @@ func CompleteRepos(f *Factory) completionFunc {
 		if workspace == "" {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
-		httpClient, err := f.HttpClient()
+		httpClient, err := f.HttpClient(workspace)
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}

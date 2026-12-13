@@ -67,12 +67,12 @@ func New(t *testing.T) *Env {
 		GitClient:  &git.Client{Stdin: in, Stdout: errOut, Stderr: errOut},
 		Executable: func() string { return cmdutil.ExecutableName(e.SelfPath) },
 		Config:     func() (*config.Config, error) { return config.Load(e.ConfigDir, e.Keyring) },
-		HttpClient: func() (*http.Client, error) {
+		HttpClient: func(workspace string) (*http.Client, error) {
 			cfg, err := config.Load(e.ConfigDir, e.Keyring)
 			if err != nil {
 				return nil, err
 			}
-			creds, err := cfg.Credentials()
+			creds, err := cfg.CredentialsForWorkspace(workspace)
 			if err != nil {
 				return nil, err
 			}

@@ -42,7 +42,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := client(f)
+			c, err := client(f, ws)
 			if err != nil {
 				return err
 			}
@@ -129,19 +129,20 @@ func newCmdView(f *cmdutil.Factory) *cobra.Command {
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			c, err := client(f)
-			if err != nil {
-				return err
-			}
 			var r ref
+			var err error
 			switch {
 			case len(args) > 0:
 				r, err = parseRef(f, args[0])
 			case f.IOStreams.CanPrompt():
-				r, err = selectSnippet(ctx, f, c)
+				r, err = selectSnippet(ctx, f)
 			default:
 				return cmdutil.FlagErrorf("snippet ID or URL required when not running interactively")
 			}
+			if err != nil {
+				return err
+			}
+			c, err := client(f, r.Workspace)
 			if err != nil {
 				return err
 			}

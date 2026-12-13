@@ -14,6 +14,9 @@ import (
 
 const Host = "bitbucket.org"
 
+// defaultWorkspaceKey is kept per account when logged in, else in config.yml.
+const defaultWorkspaceKey = "default_workspace"
+
 // Option is a config.yml key that `bb config` knows about.
 type Option struct {
 	Key          string
@@ -28,15 +31,7 @@ var Options = []Option{
 	{Key: "prompt", Description: "toggle interactive prompting in the terminal", DefaultValue: "enabled", Allowed: []string{"enabled", "disabled"}},
 	{Key: "pager", Description: "the terminal pager program to send standard output to"},
 	{Key: "browser", Description: "the web browser to use for opening URLs"},
-	{Key: "default_workspace", Description: "the workspace used when a repository or workspace is not otherwise specified"},
-}
-
-// Host entry in hosts.yml.
-type hostEntry struct {
-	User        string `yaml:"user,omitempty"`
-	Email       string `yaml:"email,omitempty"`
-	Token       string `yaml:"token,omitempty"`
-	GitProtocol string `yaml:"git_protocol,omitempty"`
+	{Key: defaultWorkspaceKey, Description: "the workspace used when a repository or workspace is not otherwise specified, kept for each account"},
 }
 
 type Config struct {
@@ -67,6 +62,7 @@ func Load(dir string, kr Keyring) (*Config, error) {
 	if err := readYAML(filepath.Join(dir, "hosts.yml"), &c.hosts); err != nil {
 		return nil, err
 	}
+	c.upgrade()
 	return c, nil
 }
 
@@ -89,13 +85,16 @@ func (c *Config) HostsPath() string { return filepath.Join(c.dir, "hosts.yml") }
 
 // Get returns the value for key, falling back to its default.
 func (c *Config) Get(key string) string {
-	if v, ok := c.values[key]; ok && v != "" {
-		return v
-	}
-	if key == "default_workspace" {
+	if key == defaultWorkspaceKey {
 		if v := os.Getenv("BB_WORKSPACE"); v != "" {
 			return v
 		}
+		if a := c.active(); a != nil {
+			return a.DefaultWorkspace
+		}
+	}
+	if v, ok := c.values[key]; ok && v != "" {
+		return v
 	}
 	for _, o := range Options {
 		if o.Key == key {
@@ -113,6 +112,10 @@ func (c *Config) Set(key, value string) error {
 	}
 	if allowed := Options[i].Allowed; len(allowed) > 0 && !slices.Contains(allowed, value) {
 		return &InvalidValueError{Key: key, Value: value, Allowed: allowed}
+	}
+	if a := c.active(); a != nil && key == defaultWorkspaceKey {
+		a.DefaultWorkspace = value
+		return nil
 	}
 	c.values[key] = value
 	return nil

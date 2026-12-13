@@ -45,7 +45,7 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := client(f)
+			c, err := client(f, ws)
 			if err != nil {
 				return err
 			}

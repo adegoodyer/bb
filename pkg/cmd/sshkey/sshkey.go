@@ -30,7 +30,7 @@ func NewCmdSSHKey(f *cmdutil.Factory) *cobra.Command {
 
 // me returns an API client and the current user's UUID (keys live under /users/{uuid}).
 func me(ctx context.Context, f *cmdutil.Factory) (*bitbucket.Client, string, error) {
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient("")
 	if err != nil {
 		return nil, "", err
 	}

@@ -25,7 +25,7 @@ func CompletePRs(f *cmdutil.Factory) func(*cobra.Command, []string, string) ([]s
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
-		httpClient, err := f.HttpClient()
+		httpClient, err := f.HttpClient(repo.Workspace)
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}

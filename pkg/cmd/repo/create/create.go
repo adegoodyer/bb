@@ -21,7 +21,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	Config     func() (*config.Config, error)
 	GitClient  *git.Client
 	Prompter   cmdutil.Prompter
@@ -122,14 +122,8 @@ func createRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := opts.HttpClient()
-	if err != nil {
-		return err
-	}
-	client := bitbucket.NewClient(httpClient)
-
 	if opts.Name == "" || (!opts.Public && !opts.Private) {
-		if err := prompt(ctx, opts, client, cfg); err != nil {
+		if err := prompt(ctx, opts, cfg); err != nil {
 			return err
 		}
 	}
@@ -137,6 +131,11 @@ func createRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
+	httpClient, err := opts.HttpClient(ref.Workspace)
+	if err != nil {
+		return err
+	}
+	client := bitbucket.NewClient(httpClient)
 
 	body := map[string]any{"scm": "git", "is_private": opts.Private}
 	if opts.Description != "" {
@@ -187,7 +186,7 @@ func createRun(ctx context.Context, opts *Options) error {
 	return nil
 }
 
-func prompt(ctx context.Context, opts *Options, client *bitbucket.Client, cfg *config.Config) error {
+func prompt(ctx context.Context, opts *Options, cfg *config.Config) error {
 	modes := []string{"Create a new repository on Bitbucket from scratch", "Push an existing local repository to Bitbucket"}
 	mode, err := opts.Prompter.Select("What would you like to do?", modes[0], modes)
 	if err != nil {
@@ -227,6 +226,11 @@ func prompt(ctx context.Context, opts *Options, client *bitbucket.Client, cfg *c
 	if err != nil {
 		return err
 	}
+	httpClient, err := opts.HttpClient(ref.Workspace)
+	if err != nil {
+		return err
+	}
+	client := bitbucket.NewClient(httpClient)
 	if opts.Project == "" {
 		// Listing projects needs the read:project scope; without it, Bitbucket picks the default project.
 		if projects, err := client.Projects(ctx, ref.Workspace); err == nil && len(projects) > 0 {

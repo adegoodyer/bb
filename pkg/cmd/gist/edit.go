@@ -55,7 +55,7 @@ func editRun(ctx context.Context, f *cmdutil.Factory, arg, add, desc, filename, 
 	if err != nil {
 		return err
 	}
-	c, err := client(f)
+	c, err := client(f, r.Workspace)
 	if err != nil {
 		return err
 	}
@@ -135,7 +135,7 @@ func newCmdRename(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := client(f)
+			c, err := client(f, r.Workspace)
 			if err != nil {
 				return err
 			}

@@ -27,7 +27,7 @@
 - **Downloads:** upload, list, get and delete files in a repository's Downloads, such as release builds
 - **Snippets** (as `bb gist`): create, view, edit, rename, clone and delete
 - **Search:** code, repositories and pull requests across a workspace
-- **Account:** SSH keys, GPG keys and workspaces
+- **Account:** several logins, chosen automatically by workspace; SSH keys, GPG keys and workspaces
 - **Scripting:** `--json`, `--jq` and `--template` on list and view commands, with gh's field names
 - **Any endpoint:** `bb api` calls the Bitbucket REST API, with pagination, placeholders and jq filtering
 - **Git integration:** works out the repository from your git remotes, and acts as a git credential helper for HTTPS
@@ -112,6 +112,7 @@ bb auth status
 - Choose HTTPS or SSH for git, then enter your Atlassian account email and paste the token
 - If you can access more than one workspace, pick a default for commands that don't name one
 - The token is kept in your system keyring, or in `~/.config/bb/hosts.yml` (readable only by you) when no keyring is available
+- To use more than one account, such as personal and work, see [step 5](#5-add-more-accounts-optional)
 - In CI and scripts, set `BB_TOKEN` and `BB_EMAIL` instead; see `bb help environment`
 
 ### 3. Set up git over HTTPS (if you chose HTTPS)
@@ -130,6 +131,34 @@ echo 'eval "$(bb completion -s bash)"' >> ~/.bashrc
 ```
 
 - Use `zsh`, `fish` or `powershell` in place of `bash` as needed
+
+### 5. Add more accounts (optional)
+
+For example, a personal and a work account:
+
+1. Sign in to Atlassian as the other account and create a token for it, as in step 1
+2. Add it to bb, then check that both are listed with their workspaces:
+
+   ```sh
+   bb auth login                        # the other account's email and token
+   bb auth status
+   ```
+
+3. With HTTPS, run `bb auth setup-git` again if you last ran it with v0.9.0 or earlier
+
+bb picks the account for you:
+
+| Belongs to the workspace         | Account used                  |
+| -------------------------------- | ----------------------------- |
+| One of your accounts             | That one, whichever is active |
+| Several of them, or none         | The active one                |
+| No workspace, as in `bb ssh-key` | The active one                |
+
+- The account you logged in to last is the active one; change it with `bb auth switch`
+- Accounts are told apart by email: logging in with the same email replaces that account's token
+- After joining a workspace, run `bb auth status` so bb knows which account belongs to it
+- Git over HTTPS follows the same rules; over SSH, your SSH keys decide
+- See [more account commands](docs/usage.md#accounts)
 
 ## Usage
 
@@ -157,7 +186,7 @@ See [more examples by area](docs/usage.md).
 
 | Command                    | Description                                                    |
 | -------------------------- | -------------------------------------------------------------- |
-| `bb auth`                  | Log in and out, check status, set up git credentials           |
+| `bb auth`                  | Log in and out, switch accounts, set up git credentials        |
 | `bb pr`                    | Work with pull requests                                        |
 | `bb repo`                  | Work with repositories                                         |
 | `bb run`                   | View, watch, rerun and cancel pipeline runs (alias `pipeline`) |

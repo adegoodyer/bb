@@ -49,6 +49,21 @@ func TestSetupGitNotLoggedIn(t *testing.T) {
 	}
 }
 
+// With the path, git-credential can pick the account for the repository's workspace.
+func TestSetupGitAsksForPath(t *testing.T) {
+	e := cmdtest.New(t)
+	e.Login(t, "monalisa", "mona@example.com", "ATATT-secret")
+	for range 2 { // running it again must not add a second value
+		if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "auth setup-git"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, err := exec.Command("git", "config", "--global", "--get-all", "credential.https://bitbucket.org.useHttpPath").Output()
+	if err != nil || string(out) != "true\n" {
+		t.Errorf("useHttpPath = %q, %v", out, err)
+	}
+}
+
 // helpers returns the raw (untrimmed) list of bitbucket.org credential helpers.
 func helpers(t *testing.T) string {
 	t.Helper()

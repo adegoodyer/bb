@@ -28,7 +28,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	GitClient  *git.Client
 
@@ -150,12 +150,6 @@ func NewCmdApi(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 var errHTTPStatus = errors.New("http status")
 
 func apiRun(ctx context.Context, opts *Options) error {
-	httpClient, err := opts.HttpClient()
-	if err != nil {
-		return err
-	}
-	client := bitbucket.NewClient(httpClient)
-
 	params, err := parseFields(opts.Fields, opts.IO.In)
 	if err != nil {
 		return err
@@ -168,6 +162,11 @@ func apiRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
+	httpClient, err := opts.HttpClient(pathWorkspace(path))
+	if err != nil {
+		return err
+	}
+	client := bitbucket.NewClient(httpClient)
 	reqURL := client.URL(path)
 	var reqBody []byte
 	if opts.RequestInput != "" {

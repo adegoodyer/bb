@@ -22,7 +22,7 @@ import (
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	Prompter   cmdutil.Prompter
 	Browser    cmdutil.Browser
@@ -92,7 +92,7 @@ func viewRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

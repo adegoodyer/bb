@@ -23,7 +23,7 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := client(f)
+			c, err := client(f, r.Workspace)
 			if err != nil {
 				return err
 			}
@@ -83,7 +83,7 @@ func newCmdClone(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			c, err := client(f)
+			c, err := client(f, r.Workspace)
 			if err != nil {
 				return err
 			}

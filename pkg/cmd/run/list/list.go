@@ -30,7 +30,7 @@ var statusFilters = map[string]string{
 
 type Options struct {
 	IO         *iostreams.IOStreams
-	HttpClient func() (*http.Client, error)
+	HttpClient func(workspace string) (*http.Client, error)
 	BaseRepo   func() (bbrepo.Repo, error)
 	Now        func() time.Time
 
@@ -90,7 +90,7 @@ func listRun(ctx context.Context, opts *Options) error {
 	if err != nil {
 		return err
 	}
-	httpClient, err := opts.HttpClient()
+	httpClient, err := opts.HttpClient(repo.Workspace)
 	if err != nil {
 		return err
 	}

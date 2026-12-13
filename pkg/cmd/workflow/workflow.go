@@ -42,7 +42,7 @@ func setup(f *cmdutil.Factory) (*deps, error) {
 	if err != nil {
 		return nil, err
 	}
-	httpClient, err := f.HttpClient()
+	httpClient, err := f.HttpClient(repo.Workspace)
 	if err != nil {
 		return nil, err
 	}

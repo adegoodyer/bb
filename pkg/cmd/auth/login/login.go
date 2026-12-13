@@ -2,6 +2,7 @@
 package login
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -59,6 +60,11 @@ func NewCmdLogin(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 
 			The token is stored in the system credential store when available,
 			otherwise in plain text in the bb config directory.
+
+			Log in again with another email to add an account. bb uses the account that belongs
+			to the workspace a command acts on. If several or none do, it uses the active one:
+			the one you logged in to last, or chose with %[3]sbb auth switch%[3]s. Logging in with the
+			same email replaces that account's token.
 
 			To use a token for a single command, or a repository, project or workspace
 			access token, set BB_TOKEN (and BB_EMAIL for an API token) instead.
@@ -156,13 +162,24 @@ func loginRun(ctx context.Context, opts *Options) error {
 		}
 		defaultWorkspace = slugs[i]
 	}
-	if defaultWorkspace != "" {
-		_ = cfg.Set("default_workspace", defaultWorkspace)
-	}
 
 	insecure, err := cfg.Login(user.Nickname, opts.Email, opts.Token, opts.GitProtocol, opts.InsecureStorage)
 	if err != nil {
 		return fmt.Errorf("failed to save credentials: %w", err)
+	}
+	slugs := make([]string, len(workspaces))
+	for i, w := range workspaces {
+		slugs[i] = w.Slug
+	}
+	if err := cfg.SaveWorkspaces(cmp.Or(opts.Email, user.Nickname), slugs); err != nil {
+		return fmt.Errorf("failed to save the account's workspaces: %w", err)
+	}
+	if defaultWorkspace != "" {
+		// After Login, as it belongs to the account that's now active.
+		_ = cfg.Set("default_workspace", defaultWorkspace)
+		if err := cfg.Write(); err != nil {
+			return fmt.Errorf("failed to save the default workspace: %w", err)
+		}
 	}
 	if opts.Interactive {
 		if opts.GitProtocol != "" {
