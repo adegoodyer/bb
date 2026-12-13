@@ -184,10 +184,12 @@ Run `bb <command> --help` for subcommands and flags, or see the [command referen
 - gh commands with no Bitbucket equivalent are left out, such as releases, labels and Codespaces
 - Bitbucket Cloud removed issues and wikis in August 2026, so `bb issue` explains that instead of failing
 - The full mapping and every deliberate difference are in the [design document](docs/design.md)
+- Coming from GitLab? See [bb, gh and glab](docs/comparison.md) for the matching commands
 
 ## Documentation
 
 - [Usage examples](docs/usage.md)
+- [bb, gh and glab compared](docs/comparison.md)
 - [Command reference](docs/commands/bb.md), also available as `bb help reference`
 - Help topics: `bb help environment`, `bb help formatting`, `bb help exit-codes`
 - [Design and roadmap](docs/design.md)
