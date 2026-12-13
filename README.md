@@ -75,29 +75,29 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 <details>
 <summary>Which scopes does each command need?</summary>
 
-| Scope                         | Needed for                                                       |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `read:user:bitbucket`         | login (required)                                                 |
-| `read:workspace:bitbucket`    | login (required)                                                 |
-| `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, `downloads list/get`, git pull |
-| `write:repository:bitbucket`  | git push, `repo fork`, `downloads upload/delete`, deleting branches  |
-| `admin:repository:bitbucket`  | `repo create/edit/rename`, `repo deploy-key`, `ruleset`          |
-| `delete:repository:bitbucket` | `repo delete`                                                    |
-| `read:project:bitbucket`      | project picker in `repo create`                                  |
-| `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`                      |
-| `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`, `pr task` changes |
+| Scope                         | Needed for                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `read:user:bitbucket`         | login (required)                                                            |
+| `read:workspace:bitbucket`    | login (required)                                                            |
+| `read:repository:bitbucket`   | `repo list/view/clone/sync`, `browse`, `downloads list/get`, git pull       |
+| `write:repository:bitbucket`  | git push, `repo fork`, `downloads upload/delete`, deleting branches         |
+| `admin:repository:bitbucket`  | `repo create/edit/rename`, `repo deploy-key`, `ruleset`                     |
+| `delete:repository:bitbucket` | `repo delete`                                                               |
+| `read:project:bitbucket`      | project picker in `repo create`                                             |
+| `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`                                 |
+| `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`, `pr task` changes        |
 | `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache`/`schedule` list |
-| `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`, `schedule` changes |
-| `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`                       |
-| `read:snippet:bitbucket`      | `gist list/view/clone`                                           |
-| `write:snippet:bitbucket`     | `gist create/edit/rename`                                        |
-| `delete:snippet:bitbucket`    | `gist delete`                                                    |
-| `read:ssh-key:bitbucket`      | `ssh-key list`                                                   |
-| `write:ssh-key:bitbucket`     | `ssh-key add`, `repo deploy-key add` (with `admin:repository`)   |
-| `delete:ssh-key:bitbucket`    | `ssh-key delete`                                                 |
-| `read:gpg-key:bitbucket`      | `gpg-key list`                                                   |
-| `write:gpg-key:bitbucket`     | `gpg-key add`                                                    |
-| `delete:gpg-key:bitbucket`    | `gpg-key delete`                                                 |
+| `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`, `schedule` changes      |
+| `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`                                  |
+| `read:snippet:bitbucket`      | `gist list/view/clone`                                                      |
+| `write:snippet:bitbucket`     | `gist create/edit/rename`                                                   |
+| `delete:snippet:bitbucket`    | `gist delete`                                                               |
+| `read:ssh-key:bitbucket`      | `ssh-key list`                                                              |
+| `write:ssh-key:bitbucket`     | `ssh-key add`, `repo deploy-key add` (with `admin:repository`)              |
+| `delete:ssh-key:bitbucket`    | `ssh-key delete`                                                            |
+| `read:gpg-key:bitbucket`      | `gpg-key list`                                                              |
+| `write:gpg-key:bitbucket`     | `gpg-key add`                                                               |
+| `delete:gpg-key:bitbucket`    | `gpg-key delete`                                                            |
 
 If a token is missing a scope, bb's error names it.
 
@@ -171,11 +171,14 @@ bb repo clone example/app && cd app
 bb pr create --fill --draft              # open a draft PR for the current branch
 bb pr status                             # your PRs and review requests
 bb pr checkout 42                        # check out a PR locally
+bb pr comment 42 --file main.go --line 7 --body "Needs a test"
 bb pr merge 42 --squash --delete-branch
 
 bb workflow run deploy -f ENV=staging    # run a custom pipeline
 bb run watch                             # follow a pipeline run
+bb schedule create nightly --cron "0 3 * * *"   # every night at 03:00 UTC
 
+bb ruleset check                         # the rules on the current branch
 bb secret set API_KEY < key.txt
 bb pr list --json number,title --jq '.[] | "#\(.number) \(.title)"'
 bb api 'repositories/{workspace}/{repo}/refs/branches' --paginate --jq '.[].name'
@@ -214,6 +217,7 @@ Run `bb <command> --help` for subcommands and flags, or see the [command referen
 
 - Bitbucket features take gh's names: pipelines are `run` and `workflow`, snippets are `gist`, workspaces are `org`
 - gh commands with no Bitbucket equivalent are left out, such as releases, labels and Codespaces
+- Some commands have no gh equivalent: `bb pr task`, `bb schedule`, and `bb pr comment` on a file or line
 - Bitbucket Cloud removed issues and wikis in August 2026, so `bb issue` explains that instead of failing
 - The full mapping and every deliberate difference are in the [design document](docs/design.md)
 - Coming from GitLab? See [bb, gh and glab](docs/comparison.md) for the matching commands
@@ -237,4 +241,4 @@ To report a security vulnerability, follow [SECURITY.md](SECURITY.md) rather tha
 
 [MIT](LICENSE)
 
-bb is an independent project, not affiliated with or endorsed by Atlassian or GitHub. Its design follows the [GitHub CLI](https://github.com/cli/cli), and it uses [go-gh](https://github.com/cli/go-gh) for terminal output, jq and templates.
+bb is an independent project, not affiliated with or endorsed by Atlassian, GitHub or GitLab. Its design follows the [GitHub CLI](https://github.com/cli/cli), and it uses [go-gh](https://github.com/cli/go-gh) for terminal output, jq and templates.
