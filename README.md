@@ -1,6 +1,6 @@
 # bb
 
-**Bitbucket Cloud on the command line, the way `gh` does GitHub.**
+**Bitbucket Cloud on the command line, the way `gh` does GitHub and `glab` does GitLab.**
 
 [![CI](https://github.com/adegoodyer/bb/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/bb/actions/workflows/ci.yml)
 [![govulncheck](https://github.com/adegoodyer/bb/actions/workflows/govulncheck.yml/badge.svg)](https://github.com/adegoodyer/bb/actions/workflows/govulncheck.yml)

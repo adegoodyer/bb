@@ -41,7 +41,10 @@ type Options struct {
 	Workflow string
 	Event    string
 	Commit   string
+	Created  string
 	Exporter *cmdutil.Exporter
+
+	created dateRange // Created, parsed
 }
 
 func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
@@ -50,11 +53,28 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List recent pipeline runs",
-		Long: heredoc.Doc(`
+		Long: heredoc.Docf(`
 			List recent Bitbucket Pipelines runs, newest first.
 
 			The PIPELINE column is the pipeline definition that ran, e.g. "default",
 			"branches: main" or "custom: deploy".
+
+			%[1]s--created%[1]s takes a date, a comparison or a range. Dates are whole days in UTC; for
+			part of a day, give times such as 2026-12-01T10:00:00Z. Quote comparisons, as < and >
+			mean something to the shell.
+		`, "`"),
+		Example: heredoc.Doc(`
+			# List runs of the main branch that failed
+			$ bb run list --branch main --status failure
+
+			# List runs created on one day
+			$ bb run list --created 2026-12-01
+
+			# List runs created since a date
+			$ bb run list --created ">=2026-12-01"
+
+			# List runs created between two dates, including both
+			$ bb run list --created 2026-12-01..2026-12-13
 		`),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -63,6 +83,13 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 			}
 			if _, ok := statusFilters[opts.Status]; opts.Status != "" && !ok {
 				return cmdutil.FlagErrorf("invalid argument %q for \"-s, --status\" flag: valid values are {queued|in_progress|completed|success|failure|cancelled}", opts.Status)
+			}
+			if cmd.Flags().Changed("created") {
+				r, err := parseCreated(opts.Created)
+				if err != nil {
+					return cmdutil.FlagErrorf("invalid argument %q for \"--created\" flag: %v", opts.Created, err)
+				}
+				opts.created = r
 			}
 			if runF != nil {
 				return runF(opts)
@@ -78,6 +105,7 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	fl.StringVarP(&opts.Workflow, "workflow", "w", "", "Filter runs by pipeline name (e.g. a custom pipeline or branch pattern)")
 	fl.StringVarP(&opts.Event, "event", "e", "", "Filter runs by trigger: {push|manual|scheduled}")
 	fl.StringVarP(&opts.Commit, "commit", "c", "", "Filter runs by the `SHA` of the commit")
+	fl.StringVar(&opts.Created, "created", "", "Filter runs by the `date` they were created")
 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, bitbucket.RunFields)
 	_ = cmd.RegisterFlagCompletionFunc("status", cmdutil.FixedCompletion("queued", "in_progress", "completed", "success", "failure", "cancelled"))
 	_ = cmd.RegisterFlagCompletionFunc("event", cmdutil.FixedCompletion("push", "manual", "scheduled"))
@@ -114,9 +142,12 @@ func listRun(ctx context.Context, opts *Options) error {
 		}
 		q.Set("creator.uuid", u.UUID)
 	}
-	var keep func(*bitbucket.Pipeline) bool
-	if opts.Status == "completed" {
-		keep = func(p *bitbucket.Pipeline) bool { return p.State.Name == "COMPLETED" }
+	// Bitbucket can only filter created_on by an exact time.
+	var keep func(*bitbucket.Pipeline) (ok, more bool)
+	if completed := opts.Status == "completed"; completed || opts.created != (dateRange{}) {
+		keep = func(p *bitbucket.Pipeline) (ok, more bool) {
+			return opts.created.contains(p.CreatedOn) && (!completed || p.State.Name == "COMPLETED"), !opts.created.before(p.CreatedOn)
+		}
 	}
 
 	runs, err := client.ListPipelines(ctx, repo.Workspace, repo.Name, q, opts.Limit, keep)

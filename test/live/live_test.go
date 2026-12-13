@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -268,6 +269,13 @@ func TestLive(t *testing.T) {
 
 		e.ok(t, "run", "view", num, "--json", "number,status")
 		e.ok(t, "run", "list", "-L", "5")
+		today := time.Now().UTC().Format(time.DateOnly)
+		for created, listed := range map[string]bool{">=" + today: true, "<" + today: false} {
+			out := e.ok(t, "run", "list", "--created", created, "--json", "number", "--jq", ".[].number")
+			if slices.Contains(strings.Fields(out), num) != listed {
+				t.Errorf("run list --created %q lists #%s: %v, want %v", created, num, !listed, listed)
+			}
+		}
 		e.ok(t, "run", "cancel", num)
 		if r := e.bb(t, "run", "watch", num, "-i", "2", "--exit-status"); r.code != 0 && r.code != 1 {
 			t.Errorf("run watch: %s", r)

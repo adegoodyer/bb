@@ -105,6 +105,7 @@ bb pr create --web
 ```sh
 bb run list                              # recent runs
 bb run list --branch main --status failure
+bb run list --created ">=2026-12-01"      # also a day, or a range: 2026-12-01..2026-12-13
 bb run view 42                           # summary and steps (or pick one interactively)
 bb run view 42 --log-failed              # logs of the failed steps
 bb run watch 42 --exit-status            # follow until it finishes

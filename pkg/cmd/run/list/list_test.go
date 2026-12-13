@@ -107,6 +107,53 @@ func TestListUserAndCompleted(t *testing.T) {
 	}
 }
 
+// page is a response with a link to the next page.
+func page(next string, runs ...map[string]any) string {
+	return runtest.JSON(map[string]any{"values": runs, "next": "https://api.bitbucket.org/2.0/repositories/acme/widgets/pipelines/?page=" + next})
+}
+
+func TestListCreated(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 10, 0, 0, 0, time.UTC) }
+	one := func(number, d int) map[string]any {
+		return runtest.Run(number, "default:", "main", "PUSH", "COMPLETED/SUCCESSFUL", day(d), 1)
+	}
+
+	t.Run("reads on until the range, and stops after it", func(t *testing.T) {
+		e := setup(t)
+		stubList(e, map[string]string{"pagelen": "100", "page": ""}, page("2", one(9, 9), one(8, 8)))
+		stubList(e, map[string]string{"page": "2"}, page("3", one(7, 7), one(6, 6), one(5, 5))) // page 3 isn't stubbed
+		if err := run(e, "--created", "2026-12-06..2026-12-07", "--json", "number"); err != nil {
+			t.Fatal(err)
+		}
+		if got := e.Stdout.String(); got != `[{"number":7},{"number":6}]`+"\n" {
+			t.Errorf("stdout = %s", got)
+		}
+	})
+	t.Run("with other filters and a limit", func(t *testing.T) {
+		e := setup(t)
+		stubList(e, map[string]string{"target.branch": "main"}, page("2",
+			runtest.Run(9, "default:", "main", "PUSH", "IN_PROGRESS", day(9), 0), one(8, 8), one(7, 7)))
+		if err := run(e, "--created", ">=2026-12-01", "-b", "main", "-s", "completed", "-L", "1", "--json", "number"); err != nil {
+			t.Fatal(err)
+		}
+		if got := e.Stdout.String(); got != `[{"number":8}]`+"\n" {
+			t.Errorf("stdout = %s", got)
+		}
+	})
+	t.Run("invalid", func(t *testing.T) {
+		for arg, want := range map[string]string{
+			"yesterday": `invalid argument "yesterday" for "--created" flag: "yesterday" isn't a date like 2026-12-01 or 2026-12-01T10:00:00Z`,
+			"":          `invalid argument "" for "--created" flag: "" isn't a date like 2026-12-01 or 2026-12-01T10:00:00Z`,
+		} {
+			err := run(setup(t), "--created", arg)
+			var flagErr *cmdutil.FlagError
+			if !errors.As(err, &flagErr) || err.Error() != want {
+				t.Errorf("err = %v, want %s", err, want)
+			}
+		}
+	})
+}
+
 func TestListJSON(t *testing.T) {
 	e := setup(t)
 	stubList(e, nil, runtest.Page(runtest.Run(42, "custom:deploy", "main", "MANUAL", "COMPLETED/SUCCESSFUL", created, 62)))

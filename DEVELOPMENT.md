@@ -100,8 +100,7 @@ Last `task test:live` results; update after each run that changes the picture.
 | `pr merge` (squash, delete branch) | verified | 2026-12-13, free workspace |
 | Merge blocked by repo checks (messages) | verified | 2026-12-12, paid workspace |
 | Variables and secrets (set, update, get, list, delete) | verified | 2026-12-13, free workspace |
-| Pipelines: `workflow list/view`, `run list` | verified | 2026-12-12, paid workspace |
-| Pipelines: `workflow run`, `run view/cancel/watch/rerun` | verified | 2026-12-13, free workspace |
+| Pipelines: `workflow list/run/view`, `run list/view/cancel/watch/rerun`, `run list --created` | verified | 2026-12-13, free workspace |
 | `cache list`, `repo edit`, `search repos` | verified | 2026-12-13, free workspace |
 | `repo deploy-key add/list/delete` | verified | 2026-12-13, free workspace |
 | `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-13, free workspace |

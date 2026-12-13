@@ -92,6 +92,7 @@
 - `repo deploy-key`: always read-only in Bitbucket, so `--allow-write` errors; TYPE is always `read-only`; listing needs `admin:repository`; adding also needs `write:ssh-key` (confirmed from Bitbucket's 403, not in its published spec); project-level deploy keys not supported
 - `pr checkout --worktree`: not added - gh has no such flag; use `git worktree add` then `bb pr checkout`
 - `run` (alias `pipeline`): runs identified by build number (tries `/pipelines/<n>`, falls back to searching recent runs), URL or uuid; PIPELINE/TRIGGER columns replace gh's WORKFLOW/EVENT; no TITLE (no commit message in the API)
+- `run list --created`: gh's date syntax, filtered by bb because the API only matches an exact time; an invalid date is an error (gh lists nothing)
 - `run rerun` starts a new run with the original target; `--failed`, `run delete` and `run download` aren't possible with the API
 - `workflow`: the pipelines in `bitbucket-pipelines.yml`; `run` triggers custom pipelines only, prompting for declared variables; no `enable`/`disable` (only a repo-wide switch exists)
 - `secret`/`variable`: one store (pipeline variables) split by `secured`; levels repo / `--workspace` (alias `--org`) / `--env`; no UPDATED column (not recorded); `secret set` secures an existing plain variable, `variable set` refuses an existing secret (can't un-secure)

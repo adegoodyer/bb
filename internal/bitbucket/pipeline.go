@@ -168,13 +168,19 @@ func RunURL(workspace, slug string, buildNumber int) string {
 }
 
 // ListPipelines lists runs newest first; query holds Bitbucket's filter parameters.
-func (c *Client) ListPipelines(ctx context.Context, workspace, slug string, query url.Values, limit int, keep func(*Pipeline) bool) ([]Pipeline, error) {
+// For what Bitbucket can't filter by, keep reports whether to include a run, and
+// whether any older one could be included, so that the rest aren't fetched.
+func (c *Client) ListPipelines(ctx context.Context, workspace, slug string, query url.Values, limit int, keep func(*Pipeline) (ok, more bool)) ([]Pipeline, error) {
 	q := url.Values{}
 	for k, v := range query {
 		q[k] = v
 	}
 	q.Set("sort", "-created_on")
-	q.Set("pagelen", strconv.Itoa(min(limit, 100)))
+	pagelen := min(limit, 100)
+	if keep != nil {
+		pagelen = 100
+	}
+	q.Set("pagelen", strconv.Itoa(pagelen))
 	next := pipelinesPath(workspace, slug) + "/?" + q.Encode()
 	var out []Pipeline
 	for next != "" && len(out) < limit {
@@ -185,12 +191,20 @@ func (c *Client) ListPipelines(ctx context.Context, workspace, slug string, quer
 		if err := c.REST(ctx, http.MethodGet, next, nil, &page); err != nil {
 			return nil, err
 		}
+		next = page.Next
 		for i := range page.Values {
-			if keep == nil || keep(&page.Values[i]) {
+			ok, more := true, true
+			if keep != nil {
+				ok, more = keep(&page.Values[i])
+			}
+			if ok {
 				out = append(out, page.Values[i])
 			}
+			if !more {
+				next = ""
+				break
+			}
 		}
-		next = page.Next
 	}
 	if len(out) > limit {
 		out = out[:limit]
@@ -216,7 +230,9 @@ func (c *Client) GetPipeline(ctx context.Context, workspace, slug, id string) (*
 	if convErr != nil {
 		return nil, ErrRunNotFound
 	}
-	found, err := c.ListPipelines(ctx, workspace, slug, nil, 1000, func(p *Pipeline) bool { return p.BuildNumber == n })
+	found, err := c.ListPipelines(ctx, workspace, slug, nil, 1, func(p *Pipeline) (ok, more bool) {
+		return p.BuildNumber == n, p.BuildNumber > n
+	})
 	if err != nil {
 		return nil, err
 	}
