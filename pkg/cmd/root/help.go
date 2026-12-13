@@ -31,6 +31,9 @@ func helpFunc(ios *iostreams.IOStreams) func(*cobra.Command, []string) {
 			sections = append(sections, helpSection{body: strings.TrimRight(long, "\n")})
 		}
 		sections = append(sections, helpSection{"USAGE", cmd.UseLine()})
+		if aliases := cmdutil.AliasList(cmd); aliases != "" {
+			sections = append(sections, helpSection{"ALIASES", aliases})
+		}
 
 		if cmd.HasAvailableSubCommands() {
 			if !cmd.HasParent() {

@@ -6,6 +6,12 @@ List secrets
 bb secret list [flags]
 ```
 
+### Aliases
+
+```
+bb secret ls
+```
+
 ### Options
 
 ```

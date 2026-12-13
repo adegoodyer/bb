@@ -13,6 +13,12 @@ With no argument, the default workspace is used (set at login, or with BB_WORKSP
 bb repo list [<workspace>] [flags]
 ```
 
+### Aliases
+
+```
+bb repo ls
+```
+
 ### Options
 
 ```

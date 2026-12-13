@@ -6,6 +6,12 @@ Print a list of configuration keys and values
 bb config list [flags]
 ```
 
+### Aliases
+
+```
+bb config ls
+```
+
 ### Options inherited from parent commands
 
 ```

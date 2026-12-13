@@ -6,6 +6,12 @@ Delete secrets
 bb secret delete <secret-name> [flags]
 ```
 
+### Aliases
+
+```
+bb secret remove
+```
+
 ### Options
 
 ```

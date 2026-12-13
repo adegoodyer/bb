@@ -6,6 +6,12 @@ View details about pipeline runs
 
 List, view, and watch recent Bitbucket Pipelines runs.
 
+### Aliases
+
+```
+bb pipeline, bb pipelines
+```
+
 ### Options
 
 ```

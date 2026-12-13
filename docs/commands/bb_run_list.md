@@ -14,6 +14,12 @@ The PIPELINE column is the pipeline definition that ran, e.g. "default",
 bb run list [flags]
 ```
 
+### Aliases
+
+```
+bb pipeline ls, bb pipelines ls, bb run ls
+```
+
 ### Options
 
 ```

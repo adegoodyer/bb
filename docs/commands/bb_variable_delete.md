@@ -6,6 +6,12 @@ Delete variables
 bb variable delete <variable-name> [flags]
 ```
 
+### Aliases
+
+```
+bb variable remove
+```
+
 ### Options
 
 ```

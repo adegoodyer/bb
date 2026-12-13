@@ -6,6 +6,12 @@ List snippets in a workspace
 bb gist list [flags]
 ```
 
+### Aliases
+
+```
+bb gist ls, bb snippet ls, bb snippets ls
+```
+
 ### Options
 
 ```

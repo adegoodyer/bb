@@ -13,6 +13,12 @@ The search query (`--search`) matches the title and description.
 bb pr list [flags]
 ```
 
+### Aliases
+
+```
+bb pr ls
+```
+
 ### Examples
 
 ```

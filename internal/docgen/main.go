@@ -31,20 +31,21 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if err := reformatFlags(cmd, dir); err != nil {
+	if err := fixPages(cmd, dir); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-// reformatFlags swaps cobra/doc's flag blocks, which use pflag's layout, for
-// bb's own (cmdutil.FlagUsages) so the reference matches `--help`.
-func reformatFlags(cmd *cobra.Command, dir string) error {
+// fixPages makes cobra/doc's pages match `--help`: it swaps the flag blocks,
+// which use pflag's layout, for bb's own (cmdutil.FlagUsages), and adds the
+// aliases, which cobra/doc leaves out.
+func fixPages(cmd *cobra.Command, dir string) error {
 	for _, c := range cmd.Commands() {
 		if !c.IsAvailableCommand() || c.IsAdditionalHelpTopicCommand() {
 			continue
 		}
-		if err := reformatFlags(c, dir); err != nil {
+		if err := fixPages(c, dir); err != nil {
 			return err
 		}
 	}
@@ -64,5 +65,22 @@ func reformatFlags(cmd *cobra.Command, dir string) error {
 		}
 		s = strings.Replace(s, old, "```\n"+cmdutil.FlagUsages(fs)+"```\n", 1)
 	}
+	if aliases := cmdutil.AliasList(cmd); aliases != "" {
+		i := nextSection(s)
+		if i < 0 {
+			return fmt.Errorf("%s: no section to put aliases before", path)
+		}
+		s = s[:i] + "### Aliases\n\n```\n" + aliases + "\n```\n\n" + s[i:]
+	}
 	return os.WriteFile(path, []byte(s), 0o644)
+}
+
+// nextSection finds the first heading after the synopsis and usage, or -1.
+func nextSection(page string) int {
+	for _, h := range []string{"### Examples\n", "### Options\n", "### Options inherited from parent commands\n", "### SEE ALSO\n"} {
+		if i := strings.Index(page, "\n"+h); i >= 0 {
+			return i + 1
+		}
+	}
+	return -1
 }

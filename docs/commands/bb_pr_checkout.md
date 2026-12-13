@@ -14,6 +14,12 @@ set up so that `git pull` fetches new commits from the fork.
 bb pr checkout [<number> | <url> | <branch>] [flags]
 ```
 
+### Aliases
+
+```
+bb pr co
+```
+
 ### Examples
 
 ```

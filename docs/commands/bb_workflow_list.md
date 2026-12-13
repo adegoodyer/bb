@@ -6,6 +6,12 @@ List the pipelines in bitbucket-pipelines.yml
 bb workflow list [flags]
 ```
 
+### Aliases
+
+```
+bb workflow ls
+```
+
 ### Options
 
 ```

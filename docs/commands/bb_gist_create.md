@@ -14,6 +14,12 @@ content is read from standard input; name it with `--filename`.
 bb gist create [<filename>... | -] [flags]
 ```
 
+### Aliases
+
+```
+bb gist new, bb snippet new, bb snippets new
+```
+
 ### Examples
 
 ```

@@ -6,6 +6,12 @@ Manage workspaces
 
 Work with Bitbucket workspaces (gh's organizations).
 
+### Aliases
+
+```
+bb workspace, bb workspaces
+```
+
 ### Options inherited from parent commands
 
 ```

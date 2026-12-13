@@ -164,3 +164,35 @@ func TestFlagHelpQuotedName(t *testing.T) {
 		t.Errorf("stdout:\n%s\nwant line:\n%s", got, want)
 	}
 }
+
+// As gh: after USAGE, with every combination of the parent's aliases.
+func TestHelpAliases(t *testing.T) {
+	tests := []struct{ args, want string }{
+		{"run --help", "USAGE\n  bb run <command> [flags]\n\nALIASES\n  bb pipeline, bb pipelines\n\nAVAILABLE COMMANDS\n"},
+		{"run list --help", "USAGE\n  bb run list [flags]\n\nALIASES\n  bb pipeline ls, bb pipelines ls, bb run ls\n\nFLAGS\n"},
+		{"pr list --help", "ALIASES\n  bb pr ls\n\nFLAGS\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.args, func(t *testing.T) {
+			e := cmdtest.New(t)
+			if err := cmdtest.Run(root.NewCmdRoot(e.Factory), tt.args); err != nil {
+				t.Fatal(err)
+			}
+			if got := e.Stdout.String(); !strings.Contains(got, tt.want) {
+				t.Errorf("stdout:\n%s\nwant section:\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
+// Subcommands without aliases of their own have no section, even when their
+// parent has some.
+func TestHelpNoAliases(t *testing.T) {
+	e := cmdtest.New(t)
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "run view --help"); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.Stdout.String(); strings.Contains(got, "ALIASES") {
+		t.Errorf("unexpected ALIASES section:\n%s", got)
+	}
+}

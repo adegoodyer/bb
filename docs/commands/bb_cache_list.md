@@ -6,6 +6,12 @@ List Bitbucket Pipelines caches
 bb cache list [flags]
 ```
 
+### Aliases
+
+```
+bb cache ls
+```
+
 ### Options
 
 ```

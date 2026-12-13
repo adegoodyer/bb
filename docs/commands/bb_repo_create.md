@@ -20,6 +20,12 @@ To push an existing local repository, use `--source` with the path to it, and
 bb repo create [<[workspace/]name>] [flags]
 ```
 
+### Aliases
+
+```
+bb repo new
+```
+
 ### Examples
 
 ```

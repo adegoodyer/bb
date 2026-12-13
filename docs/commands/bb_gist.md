@@ -10,6 +10,12 @@ A snippet can be given as its ID, as WORKSPACE/ID, or by its URL. Without a work
 the default workspace is used.
 
 
+### Aliases
+
+```
+bb snippet, bb snippets
+```
+
 ### Options inherited from parent commands
 
 ```

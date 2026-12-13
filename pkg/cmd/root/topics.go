@@ -134,7 +134,7 @@ func printTopic(ios *iostreams.IOStreams, root *cobra.Command, name, long string
 	fmt.Fprint(ios.Out, long)
 }
 
-// reference lists every available command with its usage, description and flags.
+// reference lists every available command with its usage, description, aliases and flags.
 func reference(root *cobra.Command) string {
 	var b strings.Builder
 	b.WriteString("# bb reference\n\n")
@@ -146,6 +146,9 @@ func reference(root *cobra.Command) string {
 			}
 			if sub.Runnable() {
 				fmt.Fprintf(&b, "## %s\n\n%s\n\n", sub.UseLine(), sub.Short)
+				if aliases := cmdutil.AliasList(sub); aliases != "" {
+					fmt.Fprintf(&b, "Aliases\n\n%s\n\n", aliases)
+				}
 				if flags := strings.TrimRight(cmdutil.FlagUsages(sub.NonInheritedFlags()), "\n"); flags != "" {
 					fmt.Fprintf(&b, "```\n%s\n```\n\n", dedent(flags))
 				}

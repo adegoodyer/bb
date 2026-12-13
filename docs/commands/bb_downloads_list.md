@@ -6,6 +6,12 @@ List files in a repository's Downloads
 bb downloads list [flags]
 ```
 
+### Aliases
+
+```
+bb download ls, bb downloads ls
+```
+
 ### Options
 
 ```

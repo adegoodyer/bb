@@ -6,6 +6,12 @@ List the workspaces you belong to
 bb org list [flags]
 ```
 
+### Aliases
+
+```
+bb org ls, bb workspace ls, bb workspaces ls
+```
+
 ### Options
 
 ```

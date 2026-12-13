@@ -35,6 +35,7 @@ func TestHelpTopicsContent(t *testing.T) {
 		{"formatting", "tablerow"},
 		{"reference", "bb pr merge [<number> | <url> | <branch>]"},
 		{"reference", "bb repo list [<workspace>]"},
+		{"reference", "Aliases\n\nbb pipeline ls, bb pipelines ls, bb run ls\n\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.topic+"/"+tt.mustContain, func(t *testing.T) {

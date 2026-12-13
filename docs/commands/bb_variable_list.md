@@ -6,6 +6,12 @@ List variables
 bb variable list [flags]
 ```
 
+### Aliases
+
+```
+bb variable ls
+```
+
 ### Options
 
 ```

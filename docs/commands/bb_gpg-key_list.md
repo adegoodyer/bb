@@ -6,6 +6,12 @@ List GPG keys in your Bitbucket account
 bb gpg-key list [flags]
 ```
 
+### Aliases
+
+```
+bb gpg-key ls
+```
+
 ### Options inherited from parent commands
 
 ```

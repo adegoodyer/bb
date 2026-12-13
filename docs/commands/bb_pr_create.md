@@ -23,6 +23,12 @@ The repository's default reviewers are added, as on bitbucket.org, unless
 bb pr create [flags]
 ```
 
+### Aliases
+
+```
+bb pr new
+```
+
 ### Examples
 
 ```

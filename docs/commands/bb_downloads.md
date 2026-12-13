@@ -11,6 +11,12 @@ Listing and getting files needs read:repository:bitbucket; uploading and deletin
 need write:repository:bitbucket.
 
 
+### Aliases
+
+```
+bb download
+```
+
 ### Examples
 
 ```

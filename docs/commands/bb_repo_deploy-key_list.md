@@ -6,6 +6,12 @@ List deploy keys in a repository
 bb repo deploy-key list [flags]
 ```
 
+### Aliases
+
+```
+bb repo deploy-key ls
+```
+
 ### Options
 
 ```
