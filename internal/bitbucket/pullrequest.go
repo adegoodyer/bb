@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -224,25 +226,52 @@ type Comment struct {
 	Content   struct {
 		Raw string `json:"raw"`
 	} `json:"content"`
-	Inline *struct {
-		Path string `json:"path"`
-		To   *int   `json:"to"`
-		From *int   `json:"from"`
-	} `json:"inline"`
+	Inline *Inline `json:"inline"`
 }
 
-// Line is the commented line number for inline comments (new side, else old side).
-func (cm *Comment) Line() int {
-	if cm.Inline == nil {
-		return 0
+// Inline is where in the diff a comment is. Without any lines, it's about the
+// whole file. Lines are counted in the new version of the file (To), or in the
+// old one for lines that were removed (From); the starts are set for ranges.
+type Inline struct {
+	Path      string `json:"path"`
+	To        *int   `json:"to,omitempty"`
+	From      *int   `json:"from,omitempty"`
+	StartTo   *int   `json:"start_to,omitempty"`
+	StartFrom *int   `json:"start_from,omitempty"`
+}
+
+// Lines is the range commented on, and whether it's in the old version of the
+// file. Both numbers are the same for one line, and 0 for the whole file.
+func (in *Inline) Lines() (start, end int, old bool) {
+	first, last := in.StartTo, in.To
+	if last == nil {
+		first, last, old = in.StartFrom, in.From, true
 	}
-	if cm.Inline.To != nil {
-		return *cm.Inline.To
+	if last == nil {
+		return 0, 0, false
 	}
-	if cm.Inline.From != nil {
-		return *cm.Inline.From
+	if first == nil {
+		first = last
 	}
-	return 0
+	return *first, *last, old
+}
+
+// String is e.g. "main.go:10-12", or "main.go:7 (removed)" for the old version.
+func (in *Inline) String() string {
+	start, end, old := in.Lines()
+	s := in.Path
+	switch {
+	case end == 0:
+		return s
+	case start == end:
+		s += fmt.Sprintf(":%d", end)
+	default:
+		s += fmt.Sprintf(":%d-%d", start, end)
+	}
+	if old {
+		s += " (removed)"
+	}
+	return s
 }
 
 func (c *Client) Comments(ctx context.Context, workspace, slug string, id int) ([]Comment, error) {
@@ -288,6 +317,31 @@ func (c *Client) PullRequestStatuses(ctx context.Context, workspace, slug string
 // PullRequestDiff returns the raw diff ("diff") or patch ("patch") text.
 func (c *Client) PullRequestDiff(ctx context.Context, workspace, slug string, id int, kind string) ([]byte, error) {
 	return c.Raw(ctx, fmt.Sprintf("%s/%d/%s", prPath(workspace, slug), id, kind))
+}
+
+var hunkRE = regexp.MustCompile(`(?m)^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@`)
+
+// DiffLines counts the lines of a file before and after a pull request. The file
+// isn't part of the pull request if changed is false.
+func (c *Client) DiffLines(ctx context.Context, workspace, slug string, id int, path string) (before, after int, changed bool, err error) {
+	// With this much context the diff is the whole file, so its header has the counts.
+	q := url.Values{"path": {path}, "context": {"1000000"}}
+	diff, err := c.PullRequestDiff(ctx, workspace, slug, id, "diff?"+q.Encode())
+	if err != nil || len(diff) == 0 {
+		return 0, 0, false, err
+	}
+	last := func(start, count []byte) int {
+		s, _ := strconv.Atoi(string(start))
+		n := 1 // left out when it's 1
+		if len(count) > 0 {
+			n, _ = strconv.Atoi(string(count))
+		}
+		return max(s+n-1, 0)
+	}
+	for _, m := range hunkRE.FindAllSubmatch(diff, -1) {
+		before, after = max(before, last(m[1], m[2])), max(after, last(m[3], m[4]))
+	}
+	return before, after, true, nil
 }
 
 func (c *Client) WorkspaceMembers(ctx context.Context, workspace string) ([]Account, error) {

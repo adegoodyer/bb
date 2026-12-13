@@ -16,6 +16,7 @@ import (
 	"github.com/adegoodyer/bb/pkg/cmd/pr/reopen"
 	"github.com/adegoodyer/bb/pkg/cmd/pr/review"
 	"github.com/adegoodyer/bb/pkg/cmd/pr/status"
+	"github.com/adegoodyer/bb/pkg/cmd/pr/task"
 	"github.com/adegoodyer/bb/pkg/cmd/pr/view"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/spf13/cobra"
@@ -55,6 +56,7 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(reopen.NewCmdReopen(f))
 	cmd.AddCommand(review.NewCmdReview(f, nil))
 	cmd.AddCommand(status.NewCmdStatus(f, nil))
+	cmd.AddCommand(task.NewCmdTask(f))
 	cmd.AddCommand(view.NewCmdView(f, nil))
 	return cmd
 }

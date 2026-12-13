@@ -142,6 +142,7 @@ func TestPrompts(t *testing.T) {
             - echo "greeting=$GREETING"
             - sleep 20
 `)
+	writeFile(t, filepath.Join(e.dir, "old.txt"), "a\nb\nc\n")
 	e.git(t, "add", ".")
 	e.git(t, "commit", "-m", "Add pipeline")
 
@@ -251,6 +252,8 @@ type stepFunc func(t *testing.T, name string, f func(t *testing.T))
 func promptPullRequests(t *testing.T, e *env, ed editor, step stepFunc) {
 	e.git(t, "switch", "-c", "prompts-one")
 	writeFile(t, filepath.Join(e.dir, "one.txt"), "one\n")
+	writeFile(t, filepath.Join(e.dir, "é & 100%.txt"), "1\n2\n3\n")
+	e.git(t, "rm", "old.txt")
 	e.git(t, "add", ".")
 	e.git(t, "commit", "-m", "Add one")
 	view := func(t *testing.T, jq string) string {
@@ -306,6 +309,62 @@ func promptPullRequests(t *testing.T, e *env, ed editor, step stepFunc) {
 		r.expect("Comment deleted")
 		r.exit(0)
 		wantEqual(t, "comments after Yes", comments(t), "")
+	})
+	step(t, "comment on files and lines", func(t *testing.T) {
+		ed.write(t, "from the editor\n")
+		e.term(t, "pr", "comment", "--file", "one.txt", "--line", "1").exit(0)
+		e.ok(t, "pr", "comment", "--file", "é & 100%.txt", "--line", "2:3", "-b", "a range")
+		e.ok(t, "pr", "comment", "--file", "old.txt", "--old-line", "3", "-b", "removed")
+		e.ok(t, "pr", "comment", "--file", "one.txt", "-b", "the file")
+		out := e.ok(t, "pr", "view", "--comments")
+		for _, want := range []string{
+			"path:\tone.txt:1\n--\nfrom the editor\n", "path:\té & 100%.txt:2-3\n--\na range\n",
+			"path:\told.txt:3 (removed)\n--\nremoved\n", "path:\tone.txt\n--\nthe file\n",
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("pr view --comments doesn't show %q:\n%s", want, out)
+			}
+		}
+		for _, tt := range []struct{ file, flag, line, want string }{
+			{"one.txt", "--line", "2", "past the end of one.txt, which has 1 line"},
+			{"old.txt", "--line", "1", "old.txt was removed"},
+			{"one.txt", "--old-line", "1", "one.txt is a new file"},
+			{"bitbucket-pipelines.yml", "--line", "1", "isn't changed by pull request"},
+		} {
+			if r := e.bb(t, "pr", "comment", "--file", tt.file, tt.flag, tt.line, "-b", "x"); r.code != 1 || !strings.Contains(r.stderr, tt.want) {
+				t.Errorf("%s %s %s: %s", tt.file, tt.flag, tt.line, r)
+			}
+		}
+	})
+	step(t, "tasks", func(t *testing.T) {
+		r := e.term(t, "pr", "task", "create")
+		r.input("Task", "", "Add a test")
+		r.expect("Added task")
+		r.exit(0)
+		e.ok(t, "pr", "task", "create", "1", "--body", "Update the docs")
+		tasks := func() string {
+			return strings.TrimSpace(e.ok(t, "pr", "task", "list", "1", "--json", "body,state", "--jq", `[.[] | "\(.body) \(.state)"] | join(", ")`))
+		}
+		wantEqual(t, "tasks", tasks(), "Add a test UNRESOLVED, Update the docs UNRESOLVED")
+
+		r = e.term(t, "pr", "task", "resolve")
+		r.search("Select a task", "Update the docs")
+		r.expect("Resolved task")
+		r.exit(0)
+		wantEqual(t, "tasks", tasks(), "Add a test UNRESOLVED, Update the docs RESOLVED")
+		e.term(t, "pr", "task", "list").expect("1 of 2 tasks resolved")
+		id := strings.TrimSpace(e.ok(t, "pr", "task", "list", "--state", "resolved", "--json", "id", "--jq", ".[].id"))
+		e.ok(t, "pr", "task", "reopen", id)
+		wantEqual(t, "tasks", tasks(), "Add a test UNRESOLVED, Update the docs UNRESOLVED")
+
+		r = e.term(t, "pr", "task", "delete", "1", id)
+		r.confirm(`Delete the task: "Update the docs"?`, false, false)
+		r.exit(2)
+		r = e.term(t, "pr", "task", "delete", "1", id)
+		r.confirm(`Delete the task: "Update the docs"?`, false, true)
+		r.expect("Deleted task")
+		r.exit(0)
+		wantEqual(t, "tasks", tasks(), "Add a test UNRESOLVED")
 	})
 	step(t, "review", func(t *testing.T) {
 		r := e.term(t, "pr", "review")

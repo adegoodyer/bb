@@ -20,7 +20,7 @@
 
 ## Features
 
-- **Pull requests:** list, view, create, check out, diff, review, comment, edit, merge, close, checks and status, including drafts and default reviewers
+- **Pull requests:** list, view, create, check out, diff, review, comment (on lines too), tasks, edit, merge, close, checks and status, including drafts and default reviewers
 - **Pipelines:** list, view, watch, rerun and cancel runs; run custom pipelines with variables; read step logs; schedule pipelines with cron
 - **Secrets, variables and caches:** at repository, workspace and deployment-environment level, including `.env` files
 - **Repositories:** list, view, create, clone, fork, sync, edit, rename and delete; deploy keys; a default repository per directory
@@ -84,7 +84,7 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 | `delete:repository:bitbucket` | `repo delete`                                                    |
 | `read:project:bitbucket`      | project picker in `repo create`                                  |
 | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`                      |
-| `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`                |
+| `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`, `pr task` changes |
 | `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache`/`schedule` list |
 | `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`, `schedule` changes |
 | `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`                       |

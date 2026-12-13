@@ -43,5 +43,6 @@ $ bb pr view --web
 * [bb pr reopen](bb_pr_reopen.md)	 - Reopen a pull request
 * [bb pr review](bb_pr_review.md)	 - Add a review to a pull request
 * [bb pr status](bb_pr_status.md)	 - Show status of relevant pull requests
+* [bb pr task](bb_pr_task.md)	 - Manage a pull request's tasks
 * [bb pr view](bb_pr_view.md)	 - View a pull request
 

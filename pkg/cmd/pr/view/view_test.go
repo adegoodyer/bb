@@ -225,3 +225,38 @@ func TestViewTTYUsesPager(t *testing.T) {
 		t.Errorf("output did not go through the pager:\n%s", e.Stdout.String())
 	}
 }
+
+func TestViewCommentLocations(t *testing.T) {
+	for _, tt := range []struct{ inline, text, json string }{
+		{`{"path":"a.go","to":42}`, "a.go:42", `{"diffSide":"RIGHT","line":42,"path":"a.go","startLine":null}`},
+		{`{"path":"a.go","start_to":10,"to":12}`, "a.go:10-12", `{"diffSide":"RIGHT","line":12,"path":"a.go","startLine":10}`},
+		{`{"path":"a.go","from":5}`, "a.go:5 (removed)", `{"diffSide":"LEFT","line":5,"path":"a.go","startLine":null}`},
+		{`{"path":"a.go","start_from":4,"from":6}`, "a.go:4-6 (removed)", `{"diffSide":"LEFT","line":6,"path":"a.go","startLine":4}`},
+		{`{"path":"a.go"}`, "a.go", `{"diffSide":"RIGHT","line":null,"path":"a.go","startLine":null}`},
+	} {
+		t.Run(tt.text, func(t *testing.T) {
+			stub := func() *cmdtest.Env {
+				e := setup(t)
+				stubPR(e, created)
+				e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/pullrequests/12/comments"), httpmock.StringResponse(
+					`{"values":[{"id":1,"created_on":"2026-12-02T00:00:00Z","user":{"nickname":"hubot"},"content":{"raw":"Hm"},"inline":`+tt.inline+`}]}`))
+				return e
+			}
+			e := stub()
+			if err := run(e, "12 -R acme/widgets --comments"); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(e.Stdout.String(), "\npath:\t"+tt.text+"\n") {
+				t.Errorf("stdout:\n%s", e.Stdout.String())
+			}
+			e = stub()
+			if err := cmdtest.RunArgs(root.NewCmdRoot(e.Factory), "pr", "view", "12", "-R", "acme/widgets", "--json", "comments",
+				"--jq", ".comments[0] | {diffSide, line, path, startLine} | tojson"); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.TrimSpace(e.Stdout.String()); got != tt.json {
+				t.Errorf("json = %s, want %s", got, tt.json)
+			}
+		})
+	}
+}

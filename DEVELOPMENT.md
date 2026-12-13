@@ -97,6 +97,7 @@ Last `task test:live` results; update after each run that changes the picture.
 | ---- | ------ | --- |
 | Auth from `BB_TOKEN`, HTTPS clone through the credential helper | verified | 2026-12-13, free workspace |
 | PRs: create, comment, edit, review, ready, diff, checks, status, list, close | verified | 2026-12-13, free workspace |
+| `pr comment` on files, lines and ranges; `pr task list/create/resolve/reopen/delete` | verified | 2026-12-13, free workspace |
 | `pr merge` (squash, delete branch) | verified | 2026-12-13, free workspace |
 | Merge blocked by repo checks (messages) | verified | 2026-12-12, paid workspace |
 | Variables and secrets (set, update, get, list, delete) | verified | 2026-12-13, free workspace |
@@ -119,6 +120,7 @@ Last `task test:live` results; update after each run that changes the picture.
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
   - Snippet lists omit files, but return them with `fields=+values.files.*`
 - `/src/{ref}` fails for a branch or tag name with a slash - use `GetFile` or `srcPath`, which look up the commit
+- Inline comments: Bitbucket accepts files and lines that aren't in the diff - check with `DiffLines`
 - Schedules: Bitbucket accepts pipelines and branches that don't exist, ignores variables, and updates only `enabled`; the list lags a few seconds behind changes
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
 - Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name

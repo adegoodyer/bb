@@ -59,7 +59,7 @@ func closeRun(ctx context.Context, opts *Options) error {
 	}
 
 	if opts.Comment != "" {
-		if _, err := client.CreateComment(ctx, repo.Workspace, repo.Name, pr.ID, opts.Comment); err != nil {
+		if _, err := client.CreateComment(ctx, repo.Workspace, repo.Name, pr.ID, opts.Comment, nil); err != nil {
 			return err
 		}
 	}

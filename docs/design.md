@@ -68,6 +68,8 @@
   - `--auto` errors: the API has no auto-merge outside merge queues; `--admin`, `--author-email` dropped
 - `pr close`: decline; `-d` deletes the remote branch (not for forks) and the local one
 - `pr reopen`: errors with how to recreate - Bitbucket can't reopen declined PRs
+- `pr comment --file/--line/--old-line`: gh can't comment on lines, so named as in glab; checks that the file and lines are in the diff, as Bitbucket doesn't
+- `pr task`: no gh equivalent; Bitbucket's pull request tasks
 - `pr review`: `--approve`, `--request-changes`, `--comment`; a body is posted as a comment (approvals have no text); extra `--undo` withdraws yours
 - `pr ready`: sets `draft`; `--undo` back to draft
 - `pr checks`: commit statuses; exit 1 if any failed, 8 if pending (as gh); `--json` always exits 0; no `--required`

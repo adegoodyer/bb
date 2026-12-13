@@ -54,7 +54,18 @@ func (pr *PullRequest) ExportData(fields []string) map[string]any {
 			for _, c := range pr.Comments {
 				m := map[string]any{"author": exportAccount(c.User), "body": c.Content.Raw, "createdAt": ghTime(c.CreatedOn)}
 				if c.Inline != nil {
-					m["path"], m["line"] = c.Inline.Path, c.Line()
+					// As in GitHub's API: line is null for a comment on the whole file.
+					m["path"], m["line"], m["startLine"], m["diffSide"] = c.Inline.Path, nil, nil, "RIGHT"
+					start, end, old := c.Inline.Lines()
+					if end > 0 {
+						m["line"] = end
+					}
+					if start != end {
+						m["startLine"] = start
+					}
+					if old {
+						m["diffSide"] = "LEFT"
+					}
 				}
 				comments = append(comments, m)
 			}

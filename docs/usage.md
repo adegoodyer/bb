@@ -81,6 +81,11 @@ bb pr checks 123 --watch
 bb pr review 123 --approve
 bb pr review 123 --request-changes --body "Please add tests"
 bb pr comment 123 --body "Looks good"
+bb pr comment 123 --file main.go --line 42 --body "Needs a test"   # or a range: --line 10:15
+bb pr comment 123 --file main.go --old-line 7 --body "Why remove this?"
+bb pr task list 123                      # things to do before merging
+bb pr task create 123 --body "Add a test"
+bb pr task resolve 123 78161391          # the task ID; reopen and delete work the same way
 
 # Finish
 bb pr ready 123                          # out of draft

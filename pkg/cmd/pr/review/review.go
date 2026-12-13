@@ -148,7 +148,7 @@ func reviewRun(ctx context.Context, opts *Options) error {
 	}
 
 	if strings.TrimSpace(opts.Body) != "" {
-		if _, err := client.CreateComment(ctx, repo.Workspace, repo.Name, pr.ID, opts.Body); err != nil {
+		if _, err := client.CreateComment(ctx, repo.Workspace, repo.Name, pr.ID, opts.Body, nil); err != nil {
 			return err
 		}
 	}

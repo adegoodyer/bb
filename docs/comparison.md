@@ -20,6 +20,8 @@ How `bb` compares with GitHub's [`gh`](https://cli.github.com) and GitLab's [`gl
 | Check out                   | `bb pr checkout 42`             | `gh pr checkout 42`             | `glab mr checkout 42`                   |
 | Diff                        | `bb pr diff 42`                 | `gh pr diff 42`                 | `glab mr diff 42`                       |
 | Comment                     | `bb pr comment 42`              | `gh pr comment 42`              | `glab mr note 42`                       |
+| Comment on a line           | `bb pr comment 42 --file F --line 7` | -                          | `glab mr note create 42 --file F --line 7` |
+| Tasks on a pull request     | `bb pr task list 42`            | -                               | -                                       |
 | Approve                     | `bb pr review 42 --approve`     | `gh pr review 42 --approve`     | `glab mr approve 42`                    |
 | Withdraw approval           | `bb pr review 42 --undo`        | -                               | `glab mr revoke 42`                     |
 | Edit                        | `bb pr edit 42`                 | `gh pr edit 42`                 | `glab mr update 42`                     |

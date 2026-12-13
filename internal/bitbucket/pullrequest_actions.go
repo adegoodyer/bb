@@ -120,9 +120,15 @@ func (c *Client) SetReview(ctx context.Context, workspace, slug string, id int, 
 	return err
 }
 
-func (c *Client) CreateComment(ctx context.Context, workspace, slug string, id int, body string) (*Comment, error) {
+// CreateComment comments on a pull request, or on a file in its diff if inline is
+// set. Bitbucket doesn't check that the file and lines exist; see DiffLines.
+func (c *Client) CreateComment(ctx context.Context, workspace, slug string, id int, body string, inline *Inline) (*Comment, error) {
+	fields := map[string]any{"content": map[string]any{"raw": body}}
+	if inline != nil {
+		fields["inline"] = inline
+	}
 	var cm Comment
-	_, _, err := c.send(ctx, http.MethodPost, prItemPath(workspace, slug, id, "/comments"), map[string]any{"content": map[string]any{"raw": body}}, &cm)
+	_, _, err := c.send(ctx, http.MethodPost, prItemPath(workspace, slug, id, "/comments"), fields, &cm)
 	return &cm, err
 }
 

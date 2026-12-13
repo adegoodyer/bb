@@ -223,7 +223,7 @@ func printCommentsRaw(opts *Options, comments []bitbucket.Comment) {
 		fmt.Fprintf(out, "author:\t%s\n", c.User.Nickname)
 		fmt.Fprintf(out, "created:\t%s\n", c.CreatedOn.UTC().Format(time.RFC3339))
 		if c.Inline != nil {
-			fmt.Fprintf(out, "path:\t%s:%d\n", c.Inline.Path, c.Line())
+			fmt.Fprintf(out, "path:\t%s\n", c.Inline)
 		}
 		fmt.Fprintln(out, "--")
 		fmt.Fprintln(out, c.Content.Raw)
@@ -242,7 +242,7 @@ func printCommentsTTY(opts *Options, comments []bitbucket.Comment) {
 	for _, c := range comments {
 		fmt.Fprintf(out, "%s • %s\n", cs.Bold(c.User.Nickname), cs.Muted(text.RelativeTimeAgo(now, c.CreatedOn)))
 		if c.Inline != nil {
-			fmt.Fprintf(out, "%s\n", cs.Cyan(fmt.Sprintf("%s:%d", c.Inline.Path, c.Line())))
+			fmt.Fprintf(out, "%s\n", cs.Cyan(c.Inline.String()))
 		}
 		rendered, err := markdown.Render(c.Content.Raw, markdown.WithTheme(opts.IO.TerminalTheme()), markdown.WithWrap(opts.IO.TerminalWidth()))
 		if err != nil {
