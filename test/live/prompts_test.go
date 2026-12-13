@@ -215,6 +215,7 @@ func TestPrompts(t *testing.T) {
 	t.Run("pull requests", func(t *testing.T) { promptPullRequests(t, e, ed, step) })
 	t.Run("variables", func(t *testing.T) { promptVariables(t, e) })
 	t.Run("pipelines", func(t *testing.T) { promptPipelines(t, e, repo, step) })
+	t.Run("schedules", func(t *testing.T) { promptSchedules(t, e) })
 	t.Run("forks", func(t *testing.T) { promptForks(t, e, repo, forkRepo, step) })
 	t.Run("ssh key delete", func(t *testing.T) { promptSSHKey(t, admin, e) })
 
@@ -407,6 +408,25 @@ func promptPipelines(t *testing.T, e *env, repo string, step stepFunc) {
 		r.expect("Request to cancel run #2 submitted")
 		r.exit(0)
 	})
+}
+
+func promptSchedules(t *testing.T, e *env) {
+	r := e.term(t, "schedule", "create", "ask", "--cron", "7 3 1 1 *", "--disabled")
+	r.expect("using the defaults of GREETING")
+	r.expect("for custom: ask on main: 7 3 1 1 * (UTC)")
+	r.exit(0)
+	eventually(t, "the schedule is listed", func() bool { return strings.Contains(e.ok(t, "schedule", "list"), "custom: ask") })
+
+	const label, question = "custom: ask on main: 7 3 1 1 * [disabled]", "Delete the schedule for custom: ask on main (7 3 1 1 *)?"
+	r = e.term(t, "schedule", "delete")
+	r.search("Select a schedule", label)
+	r.confirm(question, false, false)
+	r.exit(2)
+	r = e.term(t, "schedule", "delete")
+	r.search("Select a schedule", label)
+	r.confirm(question, false, true)
+	r.expect("Deleted schedule")
+	r.exit(0)
 }
 
 func promptForks(t *testing.T, e *env, repo, forkRepo string, step stepFunc) {

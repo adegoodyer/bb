@@ -13,11 +13,17 @@ import (
 	"github.com/adegoodyer/bb/internal/bbrepo"
 	"github.com/adegoodyer/bb/internal/bitbucket"
 	runshared "github.com/adegoodyer/bb/pkg/cmd/run/shared"
+	"github.com/adegoodyer/bb/pkg/cmd/workflow/shared"
 	"github.com/adegoodyer/bb/pkg/cmdutil"
 	"github.com/cli/go-gh/v2/pkg/tableprinter"
 	"github.com/cli/go-gh/v2/pkg/text"
 	"github.com/spf13/cobra"
 )
+
+// selectorType is the run list filter value for a definition type.
+var selectorType = map[string]string{
+	"default": "DEFAULT", "branch": "BRANCH", "tag": "TAG", "pull-request": "PULLREQUESTS", "custom": "CUSTOM",
+}
 
 func NewCmdWorkflow(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
@@ -61,7 +67,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defs, _, err := loadDefinitions(cmd.Context(), d.client, d.repo, ref)
+			defs, _, err := shared.Load(cmd.Context(), d.client, d.repo, ref)
 			if err != nil {
 				return err
 			}
@@ -99,19 +105,19 @@ func newCmdView(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defs, ref, err := loadDefinitions(ctx, d.client, d.repo, ref)
+			defs, ref, err := shared.Load(ctx, d.client, d.repo, ref)
 			if err != nil {
 				return err
 			}
-			def, err := find(defs, args[0])
+			def, err := shared.Find(defs, args[0])
 			if err != nil {
 				return err
 			}
 			if web {
-				return f.Browser.Browse(fmt.Sprintf("%s/src/%s/%s", d.repo.URL(), ref, pipelinesFile))
+				return f.Browser.Browse(fmt.Sprintf("%s/src/%s/%s", d.repo.URL(), ref, shared.File))
 			}
 			if showYAML {
-				y, err := def.yaml()
+				y, err := def.YAML()
 				if err != nil {
 					return err
 				}
@@ -127,14 +133,14 @@ func newCmdView(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-func printView(ctx context.Context, d *deps, def *definition) error {
+func printView(ctx context.Context, d *deps, def *shared.Definition) error {
 	ios := d.f.IOStreams
 	cs := ios.ColorScheme()
 	out := ios.Out
-	fmt.Fprintf(out, "%s - %s\n", cs.Bold(def.Name), pipelinesFile)
+	fmt.Fprintf(out, "%s - %s\n", cs.Bold(def.Name), shared.File)
 	fmt.Fprintf(out, "Type: %s\n\n", def.Type)
 	fmt.Fprintln(out, cs.Bold("STEPS"))
-	for _, s := range def.steps() {
+	for _, s := range def.Steps() {
 		fmt.Fprintln(out, s)
 	}
 
@@ -226,15 +232,15 @@ func runPipeline(ctx context.Context, f *cmdutil.Factory, name, ref string, fiel
 	if err != nil {
 		return err
 	}
-	defs, defRef, err := loadDefinitions(ctx, d.client, d.repo, "")
+	defs, defRef, err := shared.Load(ctx, d.client, d.repo, "")
 	if err != nil {
 		return err
 	}
 	if ref == "" {
 		ref = defRef
 	}
-	customs := names(defs, "custom")
-	def, _ := find(defs, name)
+	customs := shared.Names(defs, "custom")
+	def, _ := shared.Find(defs, name)
 	switch {
 	case def == nil:
 		return fmt.Errorf("no custom pipeline named %q; custom pipelines: %s", name, strings.Join(customs, ", "))
@@ -256,7 +262,7 @@ func runPipeline(ctx context.Context, f *cmdutil.Factory, name, ref string, fiel
 	}
 	var vars []map[string]any
 	declared := map[string]bool{}
-	for _, v := range def.variables() {
+	for _, v := range def.Variables() {
 		declared[v.Name] = true
 		value, ok := given[v.Name]
 		if !ok {

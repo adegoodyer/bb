@@ -14,7 +14,7 @@ import (
 
 type PipelineSelector struct {
 	Type    string `json:"type"`
-	Pattern string `json:"pattern"`
+	Pattern string `json:"pattern,omitempty"`
 }
 
 type Pipeline struct {

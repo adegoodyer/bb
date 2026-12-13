@@ -21,7 +21,7 @@
 ## Features
 
 - **Pull requests:** list, view, create, check out, diff, review, comment, edit, merge, close, checks and status, including drafts and default reviewers
-- **Pipelines:** list, view, watch, rerun and cancel runs; run custom pipelines with variables; read step logs
+- **Pipelines:** list, view, watch, rerun and cancel runs; run custom pipelines with variables; read step logs; schedule pipelines with cron
 - **Secrets, variables and caches:** at repository, workspace and deployment-environment level, including `.env` files
 - **Repositories:** list, view, create, clone, fork, sync, edit, rename and delete; deploy keys; a default repository per directory
 - **Downloads:** upload, list, get and delete files in a repository's Downloads, such as release builds
@@ -85,8 +85,8 @@ bb authenticates with an Atlassian API token that has Bitbucket scopes.
 | `read:project:bitbucket`      | project picker in `repo create`                                  |
 | `read:pullrequest:bitbucket`  | `pr list/view/diff/checks/status`, `status`                      |
 | `write:pullrequest:bitbucket` | `pr create/merge/close/review/comment/edit/ready`                |
-| `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache` list |
-| `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`               |
+| `read:pipeline:bitbucket`     | `run`/`workflow` list and view, `secret`/`variable`/`cache`/`schedule` list |
+| `write:pipeline:bitbucket`    | `run rerun/cancel`, `workflow run`, `cache delete`, `schedule` changes |
 | `admin:pipeline:bitbucket`    | `secret set/delete`, `variable set/delete`                       |
 | `read:snippet:bitbucket`      | `gist list/view/clone`                                           |
 | `write:snippet:bitbucket`     | `gist create/edit/rename`                                        |
@@ -191,6 +191,7 @@ See [more examples by area](docs/usage.md).
 | `bb repo`                  | Work with repositories                                         |
 | `bb run`                   | View, watch, rerun and cancel pipeline runs (alias `pipeline`) |
 | `bb workflow`              | List, view and run the pipelines in `bitbucket-pipelines.yml`  |
+| `bb schedule`              | List, create, enable, disable and delete pipeline schedules    |
 | `bb secret`                | Manage secured pipeline variables                              |
 | `bb variable`              | Manage plain pipeline variables                                |
 | `bb cache`                 | List and delete pipeline caches                                |

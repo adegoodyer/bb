@@ -15,6 +15,7 @@
 | `run`, `workflow`                                                                                             | Pipelines                                                | v2      |
 | `secret`, `variable`                                                                                          | pipeline variables (secured / plain)                     | v2      |
 | `cache`                                                                                                       | Pipelines caches                                         | v2      |
+| `schedule` (as in glab)                                                                                       | Pipelines schedules                                      | v2      |
 | `issue` | removed by Atlassian (2026-08-20) - hidden command explains | never |
 | `gist`                                                                                                        | Snippets                                                 | v2      |
 | `ssh-key`, `search`, `org` (workspace)                                                                        | partial                                                  | v3      |
@@ -96,6 +97,7 @@
 - `run rerun` starts a new run with the original target; `--failed`, `run delete` and `run download` aren't possible with the API
 - `workflow`: the pipelines in `bitbucket-pipelines.yml`; `run` triggers custom pipelines only, prompting for declared variables; no `enable`/`disable` (only a repo-wide switch exists)
 - `secret`/`variable`: one store (pipeline variables) split by `secured`; levels repo / `--workspace` (alias `--org`) / `--env`; no UPDATED column (not recorded); `secret set` secures an existing plain variable, `variable set` refuses an existing secret (can't un-secure)
+- `schedule`: no gh equivalent (GitHub keeps schedules in the workflow file), so named as in glab; ordinary cron is converted to and from Bitbucket's Quartz; `enable`/`disable` as that's all the API can change; checks the pipeline exists, as Bitbucket doesn't
 - `cache`: no ACCESSED column or `--sort last_accessed_at` (not recorded); delete by key removes every version
 - `gist` (alias `snippet`): Bitbucket Snippets in your default workspace (`--workspace` to change); messages keep gh's "gist" wording; `rename` deletes and re-adds in one request (no rename API); private by default, as gh's secret gists
 - `ssh-key`/`gpg-key`: under `/users/{uuid}`; SSH keys are authentication-only (no `--type signing`); LAST USED column added

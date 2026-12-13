@@ -325,6 +325,35 @@ func TestLive(t *testing.T) {
 		eventually("variable is gone", func() bool { return !strings.Contains(e.bb(t, "variable", "list").stdout, v) })
 	})
 
+	t.Run("schedules", func(t *testing.T) {
+		if r := e.bb(t, "workflow", "list"); !strings.Contains(r.stdout, "custom: slow") {
+			t.Skip("no custom pipeline named slow in bitbucket-pipelines.yml")
+		}
+		// Made only by these tests: once a year, and never turned on for long.
+		const cron = "7 3 1 1 *"
+		leftovers := e.ok(t, "schedule", "list", "--json", "id,cron", "--jq", `.[] | select(.cron == "`+cron+`") | .id`)
+		for _, id := range strings.Fields(leftovers) {
+			e.ok(t, "schedule", "delete", id, "--yes")
+			t.Logf("deleted leftover schedule %s", id)
+		}
+		id := strings.TrimSpace(e.ok(t, "schedule", "create", "slow", "--cron", cron, "--disabled"))
+		t.Cleanup(func() { e.bb(t, "schedule", "delete", id, "--yes") })
+		status := func() string {
+			return strings.TrimSpace(e.ok(t, "schedule", "list", "--json", "id,cron,enabled,pipeline",
+				"--jq", `.[] | select(.id == "`+id+`") | "\(.pipeline) \(.cron) \(.enabled)"`))
+		}
+		eventually(t, "the schedule is listed", func() bool { return status() == "custom: slow "+cron+" false" })
+		e.ok(t, "schedule", "enable", id[:13])
+		eventually(t, "the schedule is enabled", func() bool { return status() == "custom: slow "+cron+" true" })
+		e.ok(t, "schedule", "disable", id)
+		eventually(t, "the schedule is disabled", func() bool { return status() == "custom: slow "+cron+" false" })
+		e.ok(t, "schedule", "delete", id, "--yes")
+		eventually(t, "the schedule is gone", func() bool { return status() == "" })
+		if r := e.bb(t, "schedule", "disable", id); r.code != 1 || !strings.Contains(r.stderr, "no schedule with ID") {
+			t.Errorf("disabling a deleted schedule: %s", r)
+		}
+	})
+
 	t.Run("caches", func(t *testing.T) {
 		// No caches is a valid answer (exit 0 with a message on a terminal).
 		if r := e.bb(t, "cache", "list"); r.code != 0 {

@@ -101,6 +101,7 @@ Last `task test:live` results; update after each run that changes the picture.
 | Merge blocked by repo checks (messages) | verified | 2026-12-12, paid workspace |
 | Variables and secrets (set, update, get, list, delete) | verified | 2026-12-13, free workspace |
 | Pipelines: `workflow list/run/view`, `run list/view/cancel/watch/rerun`, `run list --created` | verified | 2026-12-13, free workspace |
+| `schedule list/create/enable/disable/delete`, and a schedule starting its run on time | verified | 2026-12-13, free workspace |
 | `cache list`, `repo edit`, `search repos` | verified | 2026-12-13, free workspace |
 | `repo deploy-key add/list/delete` | verified | 2026-12-13, free workspace |
 | `repo create/edit/rename/delete`, `repo fork` (waits for the fork) | verified | 2026-12-13, free workspace |
@@ -117,6 +118,8 @@ Last `task test:live` results; update after each run that changes the picture.
 - go-gh's piped table printer writes each row as it's added, not on `Render` - handle `--json` before adding rows
 - Bitbucket list endpoints omit some fields (PR reviewers and participants) - fetch the full object when you need them
   - Snippet lists omit files, but return them with `fields=+values.files.*`
+- `/src/{ref}` fails for a branch or tag name with a slash - use `GetFile` or `srcPath`, which look up the commit
+- Schedules: Bitbucket accepts pipelines and branches that don't exist, ignores variables, and updates only `enabled`; the list lags a few seconds behind changes
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
 - Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name
 - Credentials go only to `https://api.bitbucket.org` and `https://bitbucket.org` (`AuthTransport`): Bitbucket redirects downloads and some content to other hosts

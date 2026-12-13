@@ -28,6 +28,7 @@ CORE COMMANDS
 PIPELINES COMMANDS
   cache:         Manage Bitbucket Pipelines caches
   run:           View details about pipeline runs
+  schedule:      Manage pipeline schedules
   secret:        Manage Bitbucket Pipelines secrets
   variable:      Manage Bitbucket Pipelines variables
   workflow:      View details about the pipelines in bitbucket-pipelines.yml

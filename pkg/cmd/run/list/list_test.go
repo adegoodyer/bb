@@ -77,6 +77,8 @@ func TestListFilters(t *testing.T) {
 		{[]string{"-s", "in_progress"}, map[string]string{"status": "BUILDING"}},
 		{[]string{"-s", "cancelled"}, map[string]string{"status": "STOPPED"}},
 		{[]string{"-e", "manual"}, map[string]string{"trigger_type": "MANUAL"}},
+		{[]string{"-e", "schedule"}, map[string]string{"trigger_type": "SCHEDULED"}},
+		{[]string{"-e", "scheduled"}, map[string]string{"trigger_type": "SCHEDULED"}},
 		{[]string{"-w", "deploy"}, map[string]string{"target.selector.pattern": "deploy"}},
 		{[]string{"-c", "abc123"}, map[string]string{"target.commit.hash": "abc123"}},
 		{[]string{"-L", "5"}, map[string]string{"pagelen": "5"}},

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -87,11 +88,45 @@ var readmeRE = regexp.MustCompile(`(?i)^readme(\.|$)`)
 // ErrNoReadme means the repository root has no README file.
 var ErrNoReadme = errors.New("no README found")
 
+// srcPath is where the files at ref (a branch, tag or commit) are. Bitbucket takes
+// a name with a slash to end at the slash, so those are looked up for their commit.
+func (c *Client) srcPath(ctx context.Context, workspace, slug, ref string) (string, error) {
+	if strings.Contains(ref, "/") {
+		var found struct {
+			Target struct {
+				Hash string `json:"hash"`
+			} `json:"target"`
+		}
+		refs := repoPath(workspace, slug) + "/refs/"
+		err := c.REST(ctx, http.MethodGet, refs+"branches/"+url.PathEscape(ref), nil, &found)
+		if isNotFound(err) {
+			err = c.REST(ctx, http.MethodGet, refs+"tags/"+url.PathEscape(ref), nil, &found)
+		}
+		if err != nil {
+			return "", err
+		}
+		ref = found.Target.Hash
+	}
+	return repoPath(workspace, slug) + "/src/" + url.PathEscape(ref) + "/", nil
+}
+
+// GetFile returns the contents of a file at the root of ref.
+func (c *Client) GetFile(ctx context.Context, workspace, slug, ref, name string) ([]byte, error) {
+	base, err := c.srcPath(ctx, workspace, slug, ref)
+	if err != nil {
+		return nil, err
+	}
+	return c.Raw(ctx, base+url.PathEscape(name))
+}
+
 // GetReadme finds the first README* file at the root of ref and returns its contents.
 func (c *Client) GetReadme(ctx context.Context, workspace, slug, ref string) (*Readme, error) {
-	base := "repositories/" + url.PathEscape(workspace) + "/" + url.PathEscape(slug) + "/src/" + url.PathEscape(ref) + "/"
+	base, err := c.srcPath(ctx, workspace, slug, ref)
+	if err != nil {
+		return nil, err
+	}
 	var path string
-	err := c.Paginate(ctx, base+"?pagelen=100", func(values json.RawMessage) (bool, error) {
+	err = c.Paginate(ctx, base+"?pagelen=100", func(values json.RawMessage) (bool, error) {
 		var entries []struct {
 			Type string `json:"type"`
 			Path string `json:"path"`

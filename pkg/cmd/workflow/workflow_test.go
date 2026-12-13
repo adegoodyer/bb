@@ -206,3 +206,35 @@ func TestRunErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestListRefWithSlash(t *testing.T) {
+	stub := func(t *testing.T, kind, name string) *cmdtest.Env {
+		e := cmdtest.New(t)
+		e.Login(t, "monalisa", "mona@example.com", "ATATT-secret")
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/refs/"+kind+"/"+name), httpmock.StringResponse(`{"target":{"hash":"abc123"}}`))
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/src/abc123/bitbucket-pipelines.yml"), httpmock.StringResponse(pipelinesYAML))
+		return e
+	}
+	notFound := httpmock.StatusStringResponse(404, `{"error":{"message":"not found"}}`)
+	t.Run("branch", func(t *testing.T) {
+		if err := run(stub(t, "branches", "feature/x"), "list", "--ref", "feature/x"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("tag", func(t *testing.T) {
+		e := stub(t, "tags", "release/1")
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/refs/branches/release/1"), notFound)
+		if err := run(e, "list", "--ref", "release/1"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("neither", func(t *testing.T) {
+		e := cmdtest.New(t)
+		e.Login(t, "monalisa", "mona@example.com", "ATATT-secret")
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/refs/branches/no/pe"), notFound)
+		e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/refs/tags/no/pe"), notFound)
+		if err := run(e, "list", "--ref", "no/pe"); err == nil || err.Error() != "no bitbucket-pipelines.yml on no/pe in acme/widgets" {
+			t.Errorf("err = %v", err)
+		}
+	})
+}

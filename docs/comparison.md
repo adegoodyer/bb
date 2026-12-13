@@ -40,6 +40,7 @@ How `bb` compares with GitHub's [`gh`](https://cli.github.com) and GitLab's [`gl
 | Start a run                 | `bb workflow run deploy`        | `gh workflow run deploy`        | `glab ci run`                           |
 | Run again                   | `bb run rerun 42`               | `gh run rerun 42`               | `glab ci retry` (one job)               |
 | Cancel                      | `bb run cancel 42`              | `gh run cancel 42`              | `glab ci cancel pipeline 42`            |
+| Schedule a pipeline         | `bb schedule create`            | `on: schedule` in the workflow  | `glab schedule create`                  |
 | Set a secret                | `bb secret set NAME`            | `gh secret set NAME`            | `glab variable set NAME --hidden`       |
 | Set a variable              | `bb variable set NAME`          | `gh variable set NAME`          | `glab variable set NAME`                |
 | List caches                 | `bb cache list`                 | `gh cache list`                 | -                                       |

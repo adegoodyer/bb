@@ -1,4 +1,5 @@
-package workflow
+// Package shared reads the pipelines defined in bitbucket-pipelines.yml.
+package shared
 
 import (
 	"context"
@@ -11,17 +12,17 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const pipelinesFile = "bitbucket-pipelines.yml"
+const File = "bitbucket-pipelines.yml"
 
-// definition is one pipeline in bitbucket-pipelines.yml.
-type definition struct {
+// Definition is one pipeline in bitbucket-pipelines.yml.
+type Definition struct {
 	Name    string // "default", "branches: main", "custom: deploy"
 	Type    string // default, branch, tag, pull-request, custom
 	Pattern string
 	node    *yaml.Node
 }
 
-type variable struct {
+type Variable struct {
 	Name, Default string
 }
 
@@ -29,13 +30,8 @@ var sectionTypes = map[string]string{
 	"branches": "branch", "tags": "tag", "pull-requests": "pull-request", "custom": "custom", "bookmarks": "bookmark",
 }
 
-// selectorType is the run list filter value for a definition type.
-var selectorType = map[string]string{
-	"default": "DEFAULT", "branch": "BRANCH", "tag": "TAG", "pull-request": "PULLREQUESTS", "custom": "CUSTOM",
-}
-
-// loadDefinitions reads bitbucket-pipelines.yml at ref (default: the main branch).
-func loadDefinitions(ctx context.Context, client *bitbucket.Client, repo bbrepo.Repo, ref string) ([]definition, string, error) {
+// Load reads bitbucket-pipelines.yml at ref (default: the main branch).
+func Load(ctx context.Context, client *bitbucket.Client, repo bbrepo.Repo, ref string) ([]Definition, string, error) {
 	if ref == "" {
 		r, err := client.GetRepository(ctx, repo.Workspace, repo.Name)
 		if err != nil {
@@ -43,35 +39,35 @@ func loadDefinitions(ctx context.Context, client *bitbucket.Client, repo bbrepo.
 		}
 		ref = r.DefaultBranch()
 	}
-	raw, err := client.Raw(ctx, fmt.Sprintf("repositories/%s/%s/src/%s/%s", repo.Workspace, repo.Name, ref, pipelinesFile))
+	raw, err := client.GetFile(ctx, repo.Workspace, repo.Name, ref, File)
 	var httpErr *bitbucket.HTTPError
 	if errors.As(err, &httpErr) && httpErr.StatusCode == 404 {
-		return nil, ref, fmt.Errorf("no %s on %s in %s", pipelinesFile, ref, repo.FullName())
+		return nil, ref, fmt.Errorf("no %s on %s in %s", File, ref, repo.FullName())
 	}
 	if err != nil {
 		return nil, ref, err
 	}
-	defs, err := parseDefinitions(raw)
+	defs, err := parse(raw)
 	return defs, ref, err
 }
 
-func parseDefinitions(raw []byte) ([]definition, error) {
+func parse(raw []byte) ([]Definition, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("invalid %s: %w", pipelinesFile, err)
+		return nil, fmt.Errorf("invalid %s: %w", File, err)
 	}
 	if len(doc.Content) == 0 {
 		return nil, nil
 	}
 	pipelines := mapValue(doc.Content[0], "pipelines")
 	if pipelines == nil || pipelines.Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("%s has no pipelines section", pipelinesFile)
+		return nil, fmt.Errorf("%s has no pipelines section", File)
 	}
-	var defs []definition
+	var defs []Definition
 	for i := 0; i+1 < len(pipelines.Content); i += 2 {
 		section, value := pipelines.Content[i].Value, pipelines.Content[i+1]
 		if section == "default" {
-			defs = append(defs, definition{Name: "default", Type: "default", node: value})
+			defs = append(defs, Definition{Name: "default", Type: "default", node: value})
 			continue
 		}
 		typ, ok := sectionTypes[section]
@@ -80,7 +76,7 @@ func parseDefinitions(raw []byte) ([]definition, error) {
 		}
 		for j := 0; j+1 < len(value.Content); j += 2 {
 			pattern := value.Content[j].Value
-			defs = append(defs, definition{Name: section + ": " + pattern, Type: typ, Pattern: pattern, node: value.Content[j+1]})
+			defs = append(defs, Definition{Name: section + ": " + pattern, Type: typ, Pattern: pattern, node: value.Content[j+1]})
 		}
 	}
 	return defs, nil
@@ -98,8 +94,8 @@ func mapValue(n *yaml.Node, key string) *yaml.Node {
 	return nil
 }
 
-// steps lists step names; steps inside a stage are prefixed "Stage: ".
-func (d definition) steps() []string {
+// Steps lists step names; steps inside a stage are prefixed "Stage: ".
+func (d Definition) Steps() []string {
 	var out []string
 	var walk func(items *yaml.Node, prefix string)
 	stepName := func(step *yaml.Node) string {
@@ -135,12 +131,12 @@ func (d definition) steps() []string {
 	return out
 }
 
-// variables are those declared by a custom pipeline (`- variables:` as its first item).
-func (d definition) variables() []variable {
+// Variables are those declared by a custom pipeline (`- variables:` as its first item).
+func (d Definition) Variables() []Variable {
 	if d.node == nil || d.node.Kind != yaml.SequenceNode {
 		return nil
 	}
-	var out []variable
+	var out []Variable
 	for _, item := range d.node.Content {
 		vars := mapValue(item, "variables")
 		if vars == nil || vars.Kind != yaml.SequenceNode {
@@ -155,18 +151,19 @@ func (d definition) variables() []variable {
 			if d := mapValue(v, "default"); d != nil {
 				def = d.Value
 			}
-			out = append(out, variable{Name: name.Value, Default: def})
+			out = append(out, Variable{Name: name.Value, Default: def})
 		}
 	}
 	return out
 }
 
-func (d definition) yaml() (string, error) {
+func (d Definition) YAML() (string, error) {
 	b, err := yaml.Marshal(d.node)
 	return string(b), err
 }
 
-func names(defs []definition, typ string) []string {
+// Names lists full names, or the patterns of one type.
+func Names(defs []Definition, typ string) []string {
 	var out []string
 	for _, d := range defs {
 		if typ == "" {
@@ -178,21 +175,21 @@ func names(defs []definition, typ string) []string {
 	return out
 }
 
-// find matches a full name ("custom: deploy") or a pattern ("deploy"), preferring custom pipelines.
-func find(defs []definition, arg string) (*definition, error) {
+// Find matches a full name ("custom: deploy") or a pattern ("deploy"), preferring custom pipelines.
+func Find(defs []Definition, arg string) (*Definition, error) {
 	for i := range defs {
 		if strings.EqualFold(defs[i].Name, arg) {
 			return &defs[i], nil
 		}
 	}
-	var match *definition
+	var match *Definition
 	for i := range defs {
 		if defs[i].Pattern == arg && (match == nil || defs[i].Type == "custom") {
 			match = &defs[i]
 		}
 	}
 	if match == nil {
-		return nil, fmt.Errorf("no pipeline named %q; pipelines: %s", arg, strings.Join(names(defs, ""), ", "))
+		return nil, fmt.Errorf("no pipeline named %q; pipelines: %s", arg, strings.Join(Names(defs, ""), ", "))
 	}
 	return match, nil
 }

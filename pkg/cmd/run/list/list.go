@@ -103,12 +103,12 @@ func NewCmdList(f *cmdutil.Factory, runF func(*Options) error) *cobra.Command {
 	fl.StringVarP(&opts.Status, "status", "s", "", "Filter runs by status: {queued|in_progress|completed|success|failure|cancelled}")
 	fl.StringVarP(&opts.User, "user", "u", "", "Filter runs by the user who triggered them (\"@me\", nickname, display name or {uuid})")
 	fl.StringVarP(&opts.Workflow, "workflow", "w", "", "Filter runs by pipeline name (e.g. a custom pipeline or branch pattern)")
-	fl.StringVarP(&opts.Event, "event", "e", "", "Filter runs by trigger: {push|manual|scheduled}")
+	fl.StringVarP(&opts.Event, "event", "e", "", "Filter runs by trigger: {push|manual|schedule}")
 	fl.StringVarP(&opts.Commit, "commit", "c", "", "Filter runs by the `SHA` of the commit")
 	fl.StringVar(&opts.Created, "created", "", "Filter runs by the `date` they were created")
 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, bitbucket.RunFields)
 	_ = cmd.RegisterFlagCompletionFunc("status", cmdutil.FixedCompletion("queued", "in_progress", "completed", "success", "failure", "cancelled"))
-	_ = cmd.RegisterFlagCompletionFunc("event", cmdutil.FixedCompletion("push", "manual", "scheduled"))
+	_ = cmd.RegisterFlagCompletionFunc("event", cmdutil.FixedCompletion("push", "manual", "schedule"))
 	_ = cmd.RegisterFlagCompletionFunc("branch", cmdutil.CompleteBranches(f))
 	return cmd
 }
@@ -133,7 +133,11 @@ func listRun(ctx context.Context, opts *Options) error {
 	set("target.branch", opts.Branch)
 	set("status", statusFilters[opts.Status])
 	set("target.selector.pattern", opts.Workflow)
-	set("trigger_type", strings.ToUpper(opts.Event))
+	event := strings.ToUpper(opts.Event)
+	if event == "SCHEDULE" { // what runs report, but not what the filter takes
+		event = "SCHEDULED"
+	}
+	set("trigger_type", event)
 	set("target.commit.hash", opts.Commit)
 	if opts.User != "" {
 		u, err := shared.ResolveUser(ctx, client, repo.Workspace, opts.User)

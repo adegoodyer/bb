@@ -114,6 +114,11 @@ bb run cancel 42
 bb workflow list                         # pipelines in bitbucket-pipelines.yml
 bb workflow view deploy                  # steps and recent runs
 bb workflow run deploy --ref main -f ENV=staging
+bb schedule create nightly --cron "0 3 * * *"  # in UTC, on the main branch unless --ref is given
+bb schedule list
+bb schedule disable 1a2b3c4d             # the ID, or the start of it; enable turns it back on
+bb schedule delete 1a2b3c4d
+bb run list --event schedule             # the runs that schedules started
 ```
 
 - Runs are given by build number (`42` or `#42`), URL or `{uuid}`

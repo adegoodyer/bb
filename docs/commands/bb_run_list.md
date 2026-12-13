@@ -47,7 +47,7 @@ $ bb run list --created 2026-12-01..2026-12-13
   -b, --branch string     Filter runs by branch
   -c, --commit SHA        Filter runs by the SHA of the commit
       --created date      Filter runs by the date they were created
-  -e, --event string      Filter runs by trigger: {push|manual|scheduled}
+  -e, --event string      Filter runs by trigger: {push|manual|schedule}
   -q, --jq expression     Filter JSON output using a jq expression
       --json fields       Output JSON with the specified fields
   -L, --limit int         Maximum number of runs to fetch (default 20)

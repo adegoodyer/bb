@@ -245,3 +245,12 @@ func TestViewEmailNotMatchingToken(t *testing.T) {
 		t.Errorf("err:\n%v\nwant:\n%s", err, want)
 	}
 }
+
+func TestViewBranchWithSlash(t *testing.T) {
+	e := setup(t)
+	e.HTTP.Register(httpmock.REST("GET", "repositories/acme/widgets/refs/branches/feat/x"), httpmock.StringResponse(`{"target":{"hash":"abc123"}}`))
+	stubRepoWithReadme(e, "abc123")
+	if err := cmdtest.Run(root.NewCmdRoot(e.Factory), "repo view acme/widgets --branch feat/x"); err != nil {
+		t.Fatal(err)
+	}
+}
