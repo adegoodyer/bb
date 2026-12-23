@@ -229,7 +229,7 @@ Run `bb <command> --help` for subcommands and flags, or see the [command referen
 - [Command reference](docs/commands/bb.md), also available as `bb help reference`
 - Help topics: `bb help environment`, `bb help formatting`, `bb help exit-codes`
 - [Design and roadmap](docs/design.md)
-- [Architecture decision records](docs/adr/)
+- [Architecture decision records](docs/adr/README.md)
 
 ## Contributing
 

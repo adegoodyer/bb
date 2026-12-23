@@ -49,7 +49,7 @@ internal/bbrepo/          # WORKSPACE/REPO parsing, remote URL matching
 internal/docgen/          # `task docs`
 ```
 
-- Design and decisions: [docs/design.md](docs/design.md), [docs/adr/](docs/adr/)
+- Design and decisions: [docs/design.md](docs/design.md), [docs/adr/](docs/adr/README.md)
 - Bitbucket's OpenAPI spec (`https://api.bitbucket.org/swagger.json`) lists every endpoint, its request body and its required scopes - check it before guessing
 
 ## Testing
@@ -127,7 +127,7 @@ Last `task test:live` results; update after each run that changes the picture.
 - `git remote -v` shows URLs after `insteadOf` rewriting; remote detection checks the stored URL too
 - Pipeline variable lists lag a few seconds behind writes - create first and update on `409`, retry lookups by name
 - Credentials go only to `https://api.bitbucket.org` and `https://bitbucket.org` (`AuthTransport`): Bitbucket redirects downloads and some content to other hosts
-- Flag help comes from `cmdutil.FlagUsages`, not pflag's `FlagUsages`, whose layout changes between releases; `task docs` reformats cobra/doc's flag blocks the same way
+- Flag help comes from `cmdutil.FlagUsages`, not pflag's `FlagUsages`, whose layout changes between releases; `task docs` reformats cobra/doc's flag blocks the same way ([ADR 0015](docs/adr/0015-flag-help-formatted-in-bb.md))
 - Mergeability checks carry `type` and `check.kind`, not `key` - stub fixtures must use the real shapes
 - Deliberate differences from gh go in the design doc's command mappings
 
@@ -155,7 +155,7 @@ task test && task lint && task docs
 - Dependabot (`.github/dependabot.yml`): weekly grouped PRs for Go modules and GitHub Actions
 - Release: push a `v*` tag -> goreleaser builds linux/darwin/windows binaries into a GitHub release
   - Commit and merge first, then tag the merged commit
-  - Never move or recreate a pushed tag: Go's module proxy and checksum database keep the first version they see; release a new patch version instead
+  - Never move or recreate a pushed tag: Go's module proxy and checksum database keep the first version they see; release a new patch version instead See [ADR 0013](docs/adr/0013-never-move-a-pushed-tag.md)
 - Release notes: generated from commit subjects since the previous tag, grouped in `.goreleaser.yaml`
 - Local release dry run: `goreleaser release --snapshot --clean --skip=publish` (output in `dist/`)
 - `go install github.com/adegoodyer/bb@<version>` builds report the module version; local builds report `dev`

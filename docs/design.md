@@ -32,21 +32,21 @@
 - Interactive prompts when flags are missing (terminal only)
 - `--web` opens bitbucket.org
 - Env vars: `BB_TOKEN`, `BB_EMAIL`, `BB_REPO`, `BB_WORKSPACE`, `BB_CONFIG_DIR`, `BB_PAGER`, `BB_EDITOR`, `BB_BROWSER`, `NO_COLOR`
-- No update-available notice, no telemetry
+- No update-available notice, no telemetry - see [ADR 0011](adr/0011-no-telemetry-or-update-notice.md)
 
 ## Auth
 
 - `bb auth login`: email + Atlassian API token (prompted, or `--email` + `--with-token` on stdin); access tokens only via `BB_TOKEN`
 - Basic auth with `email:token`; `BB_TOKEN` alone is sent as a Bearer token (repo, project or workspace access token)
 - `bb auth setup-git` + hidden `bb auth git-credential`: git credential helper for HTTPS (username `x-bitbucket-api-token-auth`, or `x-token-auth` for access tokens) - built in step 4
-- OAuth browser flow: later (needs an embedded OAuth consumer and a localhost callback; Bitbucket has no device flow)
+- OAuth browser flow: later (needs an embedded OAuth consumer and a localhost callback; Bitbucket has no device flow) - see [ADR 0008](adr/0008-email-and-api-token-login.md)
 - Several accounts, keyed by email, one active: `login` adds, `switch` changes, `logout`/`token --user` pick one - see [ADR 0006](adr/0006-several-accounts.md)
   - A command uses the account that belongs to its workspace, preferring the active one; gh always uses the active one
   - Membership is recorded by `login` and refreshed by `status`
   - Commands pass their workspace to `Factory.HttpClient`; `""` means the active account (`ssh-key`, `gpg-key`, `org`)
   - `setup-git` sets `useHttpPath`, so git tells the credential helper which repository it wants
   - `switch` and `logout` show `nickname (email)`; `status` adds an `Email` line and prints failures to stdout
-- Token stored in the OS keyring (`zalando/go-keyring`); if unavailable, plain text in `hosts.yml` (0600) with a warning
+- Token stored in the OS keyring (`zalando/go-keyring`); if unavailable, plain text in `hosts.yml` (0600) with a warning - see [ADR 0009](adr/0009-keyring-with-file-fallback.md)
 - `login` fetches your workspaces: one -> saved as the account's `default_workspace`; several -> prompts you to pick
 
 ## Repo resolution
@@ -100,7 +100,7 @@
 - `run rerun` starts a new run with the original target; `--failed`, `run delete` and `run download` aren't possible with the API
 - `workflow`: the pipelines in `bitbucket-pipelines.yml`; `run` triggers custom pipelines only, prompting for declared variables; no `enable`/`disable` (only a repo-wide switch exists)
 - `secret`/`variable`: one store (pipeline variables) split by `secured`; levels repo / `--workspace` (alias `--org`) / `--env`; no UPDATED column (not recorded); `secret set` secures an existing plain variable, `variable set` refuses an existing secret (can't un-secure)
-- `schedule`: no gh equivalent (GitHub keeps schedules in the workflow file), so named as in glab; ordinary cron is converted to and from Bitbucket's Quartz; `enable`/`disable` as that's all the API can change; checks the pipeline exists, as Bitbucket doesn't
+- `schedule`: no gh equivalent (GitHub keeps schedules in the workflow file), so named as in glab; ordinary cron is converted to and from Bitbucket's Quartz; `enable`/`disable` as that's all the API can change; checks the pipeline exists, as Bitbucket doesn't - see [ADR 0017](adr/0017-glab-names-for-commands-gh-lacks.md)
 - `ruleset`: branch restrictions, grouped by pattern or branch type as in Bitbucket's settings; named by those, as there are no IDs for a group; rules are in words, with the API's names in `--json`; says what the API can't show (rules inherited from the project) and when merge checks only warn
 - `cache`: no ACCESSED column or `--sort last_accessed_at` (not recorded); delete by key removes every version
 - `gist` (alias `snippet`): Bitbucket Snippets in your default workspace (`--workspace` to change); messages keep gh's "gist" wording; `rename` deletes and re-adds in one request (no rename API); private by default, as gh's secret gists
@@ -111,10 +111,10 @@
 - Issues and wikis: Bitbucket Cloud removed both on 2026-08-20; `bb issue` and `browse --wiki` explain instead of failing with 410 - see [ADR 0005](adr/0005-removed-issues-and-wikis.md)
 - `repo sync`: local only - Bitbucket's API can't sync a fork
 - `browse`: `-a` Pipelines, `-r` Downloads, `-p` project page
-- `downloads` (alias `download`): Bitbucket-only, for the repository's Downloads; not mapped to gh's `release` because Downloads has no tags, notes or drafts
+- `downloads` (alias `download`): Bitbucket-only, for the repository's Downloads; not mapped to gh's `release` because Downloads has no tags, notes or drafts; see [ADR 0016](adr/0016-downloads-as-own-command.md)
   - `upload` refuses to replace a file of the same name without `--clobber` (Bitbucket replaces silently)
   - `get` follows gh's `release download` flags: `-p`, `-D`, `-O`, `--clobber`, `--skip-existing`; picker in a terminal
-  - Files are fetched through Bitbucket's redirect to file storage; credentials are only ever sent to api.bitbucket.org and bitbucket.org
+  - Files are fetched through Bitbucket's redirect to file storage; credentials are only ever sent to api.bitbucket.org and bitbucket.org; see [ADR 0014](adr/0014-credentials-only-to-bitbucket-hosts.md)
 - `status`: your PRs across the workspace (one call) + review requests in the N most recently updated repos
 - Missing token scopes: 403s name the missing scopes and how to fix them
 - Completion: `completion -s <shell>` (else `$SHELL`); values for fixed choices, local branches, repos (one page) and open PRs, 2s timeout
@@ -152,17 +152,17 @@ internal/git/             # remotes, bb-resolved
 docs/commands/            # generated by `task docs` (cobra/doc)
 ```
 
-- Hand-written API client: only the endpoints bb calls, no OpenAPI codegen
+- Hand-written API client: only the endpoints bb calls, no OpenAPI codegen - see [ADR 0007](adr/0007-hand-written-api-client.md)
 - Code copied from cli/cli keeps its MIT notice
 
 ## Testing and release
 
 - Built test-first
 - HTTP stub registry (like cli/cli `httpmock`) + fake IOStreams; every command tested in both terminal and piped modes
-- No live API in CI; optional smoke tests behind `//go:build live` against a test workspace
+- No live API in CI; optional smoke tests behind `//go:build live` against a test workspace - see [ADR 0010](adr/0010-stubbed-tests-and-opt-in-live-tests.md)
 - GitHub Actions: `go test`, `go vet`, golangci-lint
 - goreleaser on `v*` tags
-- Homebrew tap `adegoodyer/tap/bb`: deferred (2026-12-12) - needs a `homebrew-tap` repo, a `brews:` block in `.goreleaser.yaml` and a token secret for goreleaser to push the formula
+- Homebrew tap `adegoodyer/tap/bb`: deferred (2026-12-12) - needs a `homebrew-tap` repo, a `brews:` block in `.goreleaser.yaml` and a token secret for goreleaser to push the formula - see [ADR 0012](adr/0012-homebrew-tap-deferred.md)
 - MIT licence
 
 ## Naming
