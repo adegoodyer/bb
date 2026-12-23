@@ -23,6 +23,54 @@
 | `release`, `label`, `project`, `codespace`, `discussion`, `attestation`                                       | none                                                     | never   |
 | `alias`, `extension`                                                                                          | n/a                                                      | later   |
 
+## Data model
+
+bb keeps your settings and your logins. Everything else belongs to Bitbucket: bb reads it for each command and saves no copy, so there is no cache to go stale.
+
+### What bb stores
+
+The two files are in `~/.config/bb` (`$XDG_CONFIG_HOME/bb` when that's set or the folder in `BB_CONFIG_DIR`) and only your user can read them:
+
+| Where | Holds |
+| --- | --- |
+| `config.yml` | `git_protocol` (`https` or `ssh`), `editor`, `prompt` (`enabled` or `disabled`), `pager`, `browser`; `default_workspace` only when not logged in. Managed with `bb config get/set/list` |
+| `hosts.yml` | under `bitbucket.org`: `active` (the account in use) and `accounts`, a list with an entry for each login |
+| OS keyring | each account's token, under the service `bb:bitbucket.org` and the account's email |
+| a repository's git config | `remote.<name>.bb-resolved`, which marks the remote chosen with `bb repo set-default` |
+| your global git config | the credential helper and `useHttpPath` for `https://bitbucket.org`, written by `bb auth setup-git` |
+
+Each account in `hosts.yml` has these fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `email` | text | identifies the account, ignoring case, because Bitbucket nicknames aren't unique |
+| `user` | text | the nickname, for display |
+| `workspaces` | list of slugs | the workspaces it belongs to, as of the last `login` or `auth status`. bb picks the account for a command from these |
+| `default_workspace` | slug | used when a command names no workspace |
+| `token` | text | only when the keyring couldn't be used or `login` was told not to use it |
+| `keyring_user` | text | only for logins made by v0.9.0 or earlier, whose token is stored under the nickname |
+
+`BB_TOKEN` and `BB_EMAIL` are used instead of a stored login and are never saved.
+
+### What bb reads from Bitbucket
+
+These are the main objects behind the commands. Their types are in `internal/bitbucket` and hold only the fields bb uses:
+
+| Object | Identified by | Belongs to |
+| --- | --- | --- |
+| workspace | slug | - |
+| repository | `workspace/slug` | a workspace and one of its projects |
+| pull request | number | the destination repository; its source can be a fork |
+| comment, task | number | a pull request |
+| commit status | key | a commit |
+| pipeline (gh's run) | build number or UUID | a repository |
+| pipeline variable (gh's secret or variable) | name | a repository, a workspace or a deployment environment. `secured` decides whether it's a secret |
+| pipeline schedule | UUID | a repository |
+| branch restriction (gh's ruleset) | number | a repository, for a branch pattern or a branch type |
+| person | UUID | - |
+
+`--json` uses gh's field names for these where gh has an equivalent - see [ADR 0003](adr/0003-gh-compatible-json-fields.md).
+
 ## Matching gh
 
 - Command and flag names follow gh - see [ADR 0004](adr/0004-gh-names-with-bitbucket-aliases.md)
@@ -129,13 +177,6 @@
   - `-X`, `-f`/`-F`, `-H`, `--input`, `--jq`, `--template`, `-i`
   - `--paginate` follows `next` links and joins `values`; `--slurp`
   - No `graphql`
-
-## Config
-
-- `~/.config/bb/config.yml`: `git_protocol`, `editor`, `prompt`, `pager`, `browser`; `default_workspace` only when not logged in
-- `~/.config/bb/hosts.yml`: `bitbucket.org` -> active account, and for each account: user, email, workspaces, default workspace, token (when not in the keyring)
-- Folder moved with `BB_CONFIG_DIR`
-- `bb config get/set/list`
 
 ## Code layout
 
